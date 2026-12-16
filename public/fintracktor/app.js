@@ -1015,7 +1015,10 @@ bindTarget('tInvMonth', 'invested', 'month');
    app rather than retyped — the match is strict enough that a guessed
    trailing slash or a stale path is the difference between opening this app
    and opening somebody else's. */
-const shortcutLink = () => 'webapp://' + location.host + location.pathname;
+const shortcutLink = () => 'webapp://' + location.host + '/';
+// Fintracktor now lives at /fintracktor/ inside the studio, but the installed
+// app is the studio, whose start URL is the root. That root is what a
+// webapp:// link has to name; the studio forwards here from it.
 
 document.getElementById('btnCopyLink').onclick = async () => {
   const link = shortcutLink();
@@ -1029,6 +1032,12 @@ document.getElementById('btnCopyLink').onclick = async () => {
 
 document.getElementById('tOpenSheet').onchange = async e => {
   state.openToSheet = e.target.checked; await save();
+  // A Back Tap opens the studio, not this page, so the keypad can only come
+  // up on launch if the studio sends launches here. Turning this on says so.
+  if (state.openToSheet) {
+    try { localStorage.setItem('studio:launch', 'fintracktor'); } catch {}
+    toast('The app will now open straight into a new expense.');
+  }
 };
 
 document.getElementById('tCur').onchange = async e => {
@@ -1197,6 +1206,7 @@ if ('serviceWorker' in navigator) {
   if (doc) state = Object.assign(blank(), doc);
   if (!Array.isArray(state.expenses)) state.expenses = [];
   state.v = 2;
+  try { localStorage.setItem('studio:last', 'fintracktor'); } catch {}
   renderAll();
   go('pace');
   // A webapp:// link has to match the installed URL closely, so a fragment

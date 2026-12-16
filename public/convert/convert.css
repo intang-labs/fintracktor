@@ -1,0 +1,26 @@
+/* The Converter as a studio tool: the studio's ink as its accent, the sand
+   of its tile as the surface. The widget's own styles are in
+   /shared/converter.css, shared with Trips. */
+:root {
+  --accent: #1C1A17;
+  --accent-hover: #000000;
+  --accent-tint: rgba(28, 26, 23, .12);
+  --accent-wash: rgba(28, 26, 23, .07);
+  --ink-2: #4A4640;
+  --muted: #736C62;
+  --faint: #B7AFA4;
+  --line: #ECE6DC;
+  --line-strong: #D8CFC2;
+  --surface-2: #F6F1EA;
+  --surface-3: #EFE8DE;
+}
+.cvp-top { gap: 4px; }
+.cvp-top__title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
+.cvp-top__name { font-size: 17px; }
+.cvp-top__sub { font-size: 13px; color: var(--muted); }
+@media (min-width: 768px) { .cvp-top { padding-inline: 24px; } }
+
+.cvp { max-width: 520px; margin: 0 auto; padding: 16px var(--gutter) calc(32px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { .cvp { padding-top: 40px; } }
+.cvp-foot { display: flex; gap: 10px; align-items: flex-start; margin: 28px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.cvp-foot svg { flex: none; margin-top: 2px; }

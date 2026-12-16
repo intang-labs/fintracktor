@@ -16,7 +16,7 @@ page.on('pageerror', e => errors.push(e.message));
 
 // Mid-October, so there is a month both behind and ahead of today.
 await page.addInitScript(freezeClock('2026-10-15T10:00:00'));
-await page.goto(base, { waitUntil: 'networkidle' });
+await page.goto(`${base}/fintracktor/`, { waitUntil: 'networkidle' });
 
 // Seed a cap and four expenses; the fifth goes in through the sheet.
 await page.evaluate(async () => {
@@ -95,8 +95,10 @@ check('the cap card shows spend of cap', /₹10,500.*of ₹45,000/s.test(paceCar
 check('and the verdict', /On track to finish under/.test(paceCard), 'true');
 
 console.log('\nback tap: the quick-add URL');
+// Old shortcuts point at the root, which is now the studio: it hands them on.
 await page.goto(`${base}/?spend=250&cat=food`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(600);
+check('the studio hands it to Fintracktor', new URL(page.url()).pathname, '/fintracktor/');
 check('the expense is logged', await page.locator('#tab-spend .spend-total').textContent(), '₹10,750');
 check('the parameter is stripped', new URL(page.url()).search, '');
 check('and an undo is offered', await page.locator('#toast button').textContent(), 'Undo');
@@ -121,6 +123,7 @@ console.log('\nthe same parameters in the hash');
 await page.goto(`${base}/#spend=300&cat=bills&note=water`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(600);
 check('a hash quick-add logs too', await page.locator('#tab-spend .spend-total').textContent(), '₹11,050');
+check('through the studio', new URL(page.url()).pathname, '/fintracktor/');
 check('the hash is stripped', new URL(page.url()).hash, '');
 check('its category came through',
   await page.locator('#tab-spend .swipe').filter({ hasText: '₹300' }).locator('.xcat').textContent(), 'Bills');
@@ -145,9 +148,12 @@ check('setup shows the exact shortcut link',
   await page.locator('#appLink').textContent(), `webapp://${new URL(base).host}/`);
 await page.click('#tOpenSheet');
 await page.waitForTimeout(300);
-await page.goto(base, { waitUntil: 'networkidle' });   // a plain launch, no parameter
+check('turning it on makes the studio launch Fintracktor',
+  await page.evaluate(() => localStorage.getItem('studio:launch')), 'fintracktor');
+await page.goto(base, { waitUntil: 'networkidle' });   // a plain launch of the installed app, at the root
 await page.waitForTimeout(700);
-check('a plain launch opens the sheet', await page.locator('#xsheet').isVisible(), 'true');
+check('a plain launch lands in Fintracktor', new URL(page.url()).pathname, '/fintracktor/');
+check('and opens the sheet', await page.locator('#xsheet').isVisible(), 'true');
 check('on the Spend tab', await page.locator('#tab-spend').isVisible(), 'true');
 await page.click('#xsheetClose');
 await page.waitForTimeout(350);

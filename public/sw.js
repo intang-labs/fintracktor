@@ -1,10 +1,16 @@
-/* Offline support for a site with no build step.
+/* Offline support for the studio and every app in it, with no build step.
    Bump VERSION to drop every cached response from an older release. */
-const VERSION = 'v2';
-const CACHE = `fintracktor-${VERSION}`;
+const VERSION = 'v6';
+const CACHE = `studio-${VERSION}`;
 const SHELL = [
-  '/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon.svg', '/icons/apple-touch-icon.png',
+  '/', '/index.html', '/studio.css', '/studio.js', '/manifest.webmanifest',
+  '/shared/clear-ui.css', '/shared/store.js', '/shared/converter.js', '/shared/converter.css', '/shared/backup.js',
+  '/fintracktor/', '/fintracktor/index.html', '/fintracktor/styles.css', '/fintracktor/app.js',
+  '/trips/', '/trips/index.html', '/trips/trips.css', '/trips/seed.js', '/trips/app.js',
+  '/trips/bookings.css', '/trips/bookings.js',
+  '/convert/', '/convert/index.html', '/convert/convert.css', '/convert/convert.js',
+  '/icons/studio-192.png', '/icons/studio-512.png', '/icons/studio.svg', '/icons/studio-touch.png',
+  '/icons/favicon.svg', '/icons/icon-192.png',
 ];
 
 self.addEventListener('install', e => {
@@ -23,18 +29,24 @@ self.addEventListener('message', e => {
   if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-const shellKey = request => (request.mode === 'navigate' ? '/index.html' : request);
+/* A navigation is cached under its page, not its URL: /trips/?x and /trips/
+   are the same document, and each app has its own index.html. */
+function keyFor(request) {
+  if (request.mode !== 'navigate') return request;
+  const path = new URL(request.url).pathname;
+  return path.endsWith('/') ? path + 'index.html' : path;
+}
 
 /* The network decides what the code is; the cache is the offline fallback. */
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
-  const key = shellKey(request);
+  const key = keyFor(request);
   try {
     const fresh = await fetch(request);
     if (fresh.ok) cache.put(key, fresh.clone());
     return fresh;
   } catch {
-    return (await cache.match(key)) || Response.error();
+    return (await cache.match(key, { ignoreSearch: true })) || Response.error();
   }
 }
 

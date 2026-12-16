@@ -3,308 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fintracktor</title>
-<meta name="description" content="Track savings and investments against a target, on your own device.">
-<meta name="theme-color" content="#F2F4F7">
+<title>Studio</title>
+<meta name="description" content="Personal apps that keep everything on this device.">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/studio.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/studio-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/studio-touch.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Fintracktor">
-<link rel="stylesheet" href="/styles.css">
+<meta name="apple-mobile-web-app-title" content="Studio">
+<script>
+/* Decide before anything paints, because a launch may belong to an app.
+   The installed app is opened at this root by its icon and by a webapp://
+   link alike, and neither can say anything else, so the choice is a setting.
+   ?catalog is how the apps' back buttons ask for this page explicitly. */
+(function () {
+  var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  if (q.has('spend') || h.has('spend')) {           // Fintracktor's quick-add URL, kept working at the root
+    location.replace('/fintracktor/' + location.search + location.hash); return;
+  }
+  if (q.has('catalog')) { window.__askedForCatalog = true; history.replaceState(null, '', '/'); return; }
+  var pick = null;
+  try { pick = localStorage.getItem('studio:launch'); if (pick === 'last') pick = localStorage.getItem('studio:last'); } catch (e) {}
+  if (pick === 'fintracktor' || pick === 'trips' || pick === 'convert') location.replace('/' + pick + '/');
+})();
+</script>
+<link rel="stylesheet" href="/shared/clear-ui.css">
+<link rel="stylesheet" href="/studio.css">
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <span class="mark" aria-hidden="true">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"
-           stroke-linecap="round" stroke-linejoin="round"><polyline points="4 16 10 10 14 14 20 7"/></svg>
-    </span>
-    <span id="headTitle">Fintracktor</span>
-  </div>
-  <div class="stamp" id="stamp"></div>
-</header>
+<main class="ui-wrap st">
+  <header class="st-head ui-in">
+    <p class="ui-eyebrow" id="today">&nbsp;</p>
+    <h1 class="ui-title">Your apps</h1>
+  </header>
 
-<main>
-  <section id="tab-pace" aria-label="Pace"></section>
-  <section id="tab-spend" aria-label="Spending" hidden></section>
-  <section id="tab-history" aria-label="History" hidden></section>
+  <section class="st-grid" aria-label="Apps">
+    <a class="st-app ui-in" href="/trips/" style="--d:60ms" data-app="trips">
+      <span class="st-app__media" style="--app:#9C4A2B">
+        <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c6 0 2-10 8-10"/></svg>
+        <span class="st-app__figure fig" id="tripsFigure">Egypt</span>
+        <span class="st-app__label" id="tripsLabel">3 to 10 February 2027</span>
+      </span>
+      <span class="st-app__body">
+        <span class="st-app__name">Trips</span>
+        <span class="st-app__desc">Egypt, for your anniversary. Plan everything before you go, keep every booking and its documents, then follow it day by day once you are there.</span>
+      </span>
+    </a>
 
-  <section id="tab-setup" aria-label="Setup" hidden>
-    <div class="card">
-      <div class="track-head">
-        <span class="dot" style="background:var(--save)"></span>
-        <span class="name">Savings target</span>
-      </div>
-      <div class="pair" style="margin-top:13px">
-        <label class="fld wide">
-          <span class="lbl">Reach</span>
-          <input id="tSaveAmt" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-        </label>
-        <label class="fld">
-          <span class="lbl">By</span>
-          <input id="tSaveMonth" type="month">
-        </label>
-      </div>
-      <div id="saveTargetNote" class="note"></div>
-    </div>
+    <a class="st-app ui-in" href="/fintracktor/" style="--d:120ms" data-app="fintracktor">
+      <span class="st-app__media" style="--app:#0B7268">
+        <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 16 10 10 14 14 20 7"/></svg>
+        <span class="st-app__figure fig" id="finFigure">Fintracktor</span>
+        <span class="st-app__label" id="finLabel">Savings, investments and spending</span>
+      </span>
+      <span class="st-app__body">
+        <span class="st-app__name">Fintracktor</span>
+        <span class="st-app__desc">Savings and investments against a target and a date, and a spending log with a monthly cap.</span>
+      </span>
+    </a>
 
-    <div class="card">
-      <div class="track-head">
-        <span class="dot" style="background:var(--invest)"></span>
-        <span class="name">Invested target</span>
-      </div>
-      <div class="pair" style="margin-top:13px">
-        <label class="fld wide">
-          <span class="lbl">Reach</span>
-          <input id="tInvAmt" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-        </label>
-        <label class="fld">
-          <span class="lbl">By</span>
-          <input id="tInvMonth" type="month">
-        </label>
-      </div>
-      <div id="invTargetNote" class="note"></div>
-    </div>
-
-    <div class="card">
-      <div class="track-head">
-        <span class="dot" style="background:var(--invest)"></span>
-        <span class="name">Monthly spending cap</span>
-      </div>
-      <label class="fld" style="margin:13px 0 0">
-        <span class="lbl">Spend no more than, per month</span>
-        <input id="tBudget" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-      </label>
-      <div id="budgetNote" class="note"></div>
-    </div>
-
-    <div class="card">
-      <label class="fld" style="margin:0">
-        <span class="lbl">Currency</span>
-        <select id="tCur">
-          <option value="INR">₹  Indian rupee</option>
-          <option value="USD">$  US dollar</option>
-          <option value="EUR">€  Euro</option>
-          <option value="GBP">£  Pound sterling</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="card rows">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 0 2px">
-        <span class="eyebrow">Export</span>
-        <span id="exportAge"></span>
-      </div>
-      <button class="row" id="btnCsvEntries">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17"
-          height="15" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5v10"/></svg></span>
-        <span class="rt"><b>Entries as CSV</b><small>One row per entry — paste into a sheet</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-      <button class="row" id="btnCsvSummary">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V11M12 20V4M18 20v-6"/></svg></span>
-        <span class="rt"><b>Summary as CSV</b><small>Targets and pace, for a second tab</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-      <button class="row" id="btnCsvExpenses">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>
-        <span class="rt"><b>Expenses as CSV</b><small>Every expense, with its category</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-      <button class="row" id="btnJson">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span>
-        <span class="rt"><b>Full backup as JSON</b><small>Everything, for moving to a new phone</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-    </div>
-
-    <div class="card rows">
-      <div class="eyebrow" style="padding:8px 0 2px">Shortcut</div>
-      <label class="row">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13H11l-1 9 8.5-11H12z"/></svg></span>
-        <span class="rt"><b>Open the keypad on launch</b>
-          <small>Straight to a new expense, for a Back Tap that cannot carry one</small></span>
-        <input type="checkbox" id="tOpenSheet" class="switch" aria-label="Open the keypad on launch">
-      </label>
-      <button class="row" id="btnCopyLink">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg></span>
-        <span class="rt"><b>Copy this app's link</b><small id="appLink"></small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-    </div>
-
-    <div class="card rows">
-      <div class="eyebrow" style="padding:8px 0 2px">Your data</div>
-      <button class="row" id="btnRestore">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V8"/><path d="M8 12l4-4 4 4"/><path d="M5 19h14"/></svg></span>
-        <span class="rt"><b>Restore from a backup</b><small>Replaces what is here now</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-      <button class="row danger" id="btnWipe">
-        <span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--over)"
-          stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></span>
-        <span class="rt"><b>Erase everything</b><small>Cannot be undone</small></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-      <input type="file" id="fileIn" accept="application/json,.json" hidden>
-    </div>
-
-    <p class="privacy">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--save)" stroke-width="1.9"
-        stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span id="privacyNote">No account, no server, no analytics. Every figure is written to this device
-        and stays there until you export a file yourself.</span>
-    </p>
+    <a class="st-app ui-in" href="/convert/" style="--d:180ms" data-app="convert">
+      <span class="st-app__media st-app__media--light" style="--app:#F3EDE4">
+        <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5"/></svg>
+        <span class="st-app__figure fig" id="convFigure">₹1.73</span>
+        <span class="st-app__label" id="convLabel">for 1 Egyptian pound</span>
+      </span>
+      <span class="st-app__body">
+        <span class="st-app__name">Converter</span>
+        <span class="st-app__desc">Rupees, Egyptian pounds and dollars, with a calculator for adding up a bill. Live rates when online, the last saved ones when not.</span>
+      </span>
+    </a>
   </section>
+
+  <section class="ui-section st-launch">
+    <div class="ui-head">
+      <p class="ui-eyebrow">When the app opens</p>
+      <h2 class="ui-h2">Start on</h2>
+      <p class="ui-lead">A Back Tap shortcut opens the app the same way as its icon, so this is also where a Back Tap lands.</p>
+    </div>
+    <div class="ui-rail ui-rail--chips" role="group" aria-label="Start on" id="launch">
+      <button class="ui-chip" data-launch="catalog">All apps</button>
+      <button class="ui-chip" data-launch="last">The last app I used</button>
+      <button class="ui-chip" data-launch="trips">Trips</button>
+      <button class="ui-chip" data-launch="fintracktor">Fintracktor</button>
+      <button class="ui-chip" data-launch="convert">Converter</button>
+    </div>
+  </section>
+
+  <p class="st-foot">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6z"/></svg>
+    No account and no server. Each app keeps its data on this device until you export it. The converter fetches exchange rates, and nothing of yours goes with the request.
+  </p>
 </main>
 
-<button id="fab" aria-label="Add an entry">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"
-       stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</button>
+<div class="ui-toast" id="toast" role="status"><span class="msg"></span><button hidden></button></div>
 
-<nav>
-  <button data-tab="pace" aria-current="true">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>
-    <span>Pace</span>
-  </button>
-  <button data-tab="spend">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7.5 6.5 3h11L21 7.5"/><path d="M9.5 12h5"/></svg>
-    <span>Spend</span>
-  </button>
-  <button data-tab="history">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h9"/></svg>
-    <span>History</span>
-  </button>
-  <button data-tab="setup">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round"><path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="14.5" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg>
-    <span>Setup</span>
-  </button>
-</nav>
-
-<div id="scrim"></div>
-
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
-  <div class="grab"></div>
-  <div class="sheet-head">
-    <h2 id="sheetTitle">New entry</h2>
-    <button class="iconbtn" id="sheetClose" aria-label="Close">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.4"
-        stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-
-  <div class="datebtn">
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.9"
-      stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-    <span class="txt" id="dateLabel"></span>
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-      stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-    <input type="date" id="fDate" aria-label="Entry date">
-  </div>
-
-  <label class="fld">
-    <span class="lbl">Savings — bank &amp; cash</span>
-    <input id="fSave" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-    <span class="hint muted" id="saveHint"></span>
-  </label>
-
-  <div class="fld" id="invField">
-    <div class="fld-head">
-      <span class="lbl" id="invLabel">Added to investments</span>
-      <span class="seg mini" id="invMode" role="group" aria-label="How to enter this figure">
-        <button type="button" data-mode="add" aria-pressed="true">Add</button>
-        <button type="button" data-mode="total" aria-pressed="false">Total</button>
-      </span>
-    </div>
-    <input id="fInv" type="text" inputmode="decimal" placeholder="0" autocomplete="off"
-           aria-labelledby="invLabel">
-    <span class="hint" id="invHint"></span>
-  </div>
-
-  <label class="fld text">
-    <span class="lbl">Note</span>
-    <input id="fNote" type="text" placeholder="Optional — e.g. bonus landed" autocomplete="off" maxlength="80">
-  </label>
-
-  <button class="primary" id="saveEntry">Save entry</button>
-
-  <p class="sheet-foot">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-    Saved on this device only
-  </p>
-</div>
-
-<div class="sheet" id="xsheet" role="dialog" aria-modal="true" aria-labelledby="xsheetTitle" hidden>
-  <div class="grab"></div>
-  <div class="sheet-head">
-    <h2 id="xsheetTitle">New expense</h2>
-    <button class="iconbtn" id="xsheetClose" aria-label="Close">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.4"
-        stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-
-  <label class="fld">
-    <span class="lbl">Amount</span>
-    <input id="xAmt" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-  </label>
-
-  <div class="catfield">
-    <span class="lbl">Category</span>
-    <div class="cats" id="xCats" role="group" aria-label="Category"></div>
-    <input id="xCatOther" class="catother" type="text" placeholder="Name this category"
-           autocomplete="off" maxlength="24" aria-label="Category name" hidden>
-  </div>
-
-  <div class="datebtn">
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.9"
-      stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-    <span class="txt" id="xDateLabel"></span>
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2.2"
-      stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-    <input type="date" id="xDate" aria-label="Expense date">
-  </div>
-
-  <label class="fld text">
-    <span class="lbl">Note</span>
-    <input id="xNote" type="text" placeholder="Optional — e.g. groceries" autocomplete="off" maxlength="80">
-  </label>
-
-  <button class="primary" id="xSave">Save expense</button>
-
-  <p class="sheet-foot">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-    Saved on this device only
-  </p>
-</div>
-
-<div id="toast"><span class="msg"></span><button hidden></button></div>
-
-<script src="/app.js"></script>
+<script src="/shared/store.js"></script>
+<script src="/shared/converter.js"></script>
+<script src="/studio.js"></script>
 </body>
 </html>
