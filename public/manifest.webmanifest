@@ -1,17 +1,17 @@
 {
-  "name": "Fintracktor",
-  "short_name": "Fintracktor",
-  "description": "Track savings and investments against a target, on your own device.",
+  "name": "Studio",
+  "short_name": "Studio",
+  "description": "Personal apps that keep everything on this device: Trips and Fintracktor.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F2F4F7",
-  "theme_color": "#F2F4F7",
-  "categories": ["finance", "productivity"],
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "categories": ["productivity", "travel", "finance"],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/studio-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/studio-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/studio-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

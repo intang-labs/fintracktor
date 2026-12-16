@@ -16,7 +16,7 @@ page.on('pageerror', e => errors.push(e.message));
 
 await page.addInitScript(freezeClock('2026-08-26T10:00:00'));
 
-await page.goto(base, { waitUntil: 'networkidle' });
+await page.goto(`${base}/fintracktor/`, { waitUntil: 'networkidle' });
 
 console.log('\nfirst run');
 check('empty state prompts for targets', await page.locator('#tab-pace .steps h2').textContent(),

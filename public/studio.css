@@ -1,0 +1,33 @@
+/* The studio's catalog. Neutral by design: black accent, white page. Each app
+   brings its own colour to its tile and nowhere else. */
+
+.st { padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .st { padding-top: 64px; } }
+
+.st-head { margin-bottom: 24px; }
+.st-head .ui-title { margin-top: 4px; }
+
+.st-grid { display: grid; gap: 16px; }
+@media (min-width: 720px) { .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+
+.st-app { display: flex; flex-direction: column; background: #fff; border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 8px; transition: transform .2s var(--ease); }
+.st-app:active { transform: scale(.985); }
+
+/* The tile is the app's colour, flat: its glyph top left, one live figure
+   bottom left. No gradient, no illustration. */
+.st-app__media {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+  aspect-ratio: 1.65 / 1; padding: 20px; border-radius: var(--r-inset);
+  background: var(--app); color: #fff; overflow: hidden;
+}
+.st-app__glyph { position: absolute; top: 20px; left: 20px; opacity: .95; }
+.st-app__figure { font-size: clamp(30px, 7vw, 40px); line-height: 1.05; letter-spacing: -0.02em; }
+.st-app__label { font-size: 15px; line-height: 1.35; color: rgba(255,255,255,.88); }
+
+.st-app__body { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px 12px; }
+.st-app__name { font-size: 22px; line-height: 1.2; }
+.st-app__desc { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+
+.st-launch .ui-lead { font-size: 15px; }
+.st-foot { display: flex; gap: 10px; align-items: flex-start; margin-top: 40px; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 560px; }
+.st-foot svg { flex: none; margin-top: 2px; }

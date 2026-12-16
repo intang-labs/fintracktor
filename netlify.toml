@@ -1,4 +1,6 @@
-# Fintracktor is a static PWA — no build step, no bundler, no dependencies.
+# The studio is a static PWA — no build step, no bundler, no dependencies.
+# One origin, one service worker, several apps: / is the catalogue,
+# /fintracktor/ and /trips/ are the apps, /shared/ is what they share.
 # Netlify just serves the contents of public/ over HTTPS, which is all a
 # service worker needs to register.
 
@@ -9,17 +11,37 @@
 # Without this a deploy can sit behind a stale copy on someone's phone for
 # as long as the cache lives, and the app never updates itself.
 [[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
   for = "/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/app.js"
+  for = "/studio.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/styles.css"
+  for = "/studio.css"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/shared/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/fintracktor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/trips/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

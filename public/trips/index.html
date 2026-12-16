@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trips · Egypt</title>
+<meta name="description" content="The Egypt plan: what to book, what it costs, and each day's plan, kept on this device.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/studio.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/studio-touch.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Studio">
+<link rel="stylesheet" href="/shared/clear-ui.css">
+<link rel="stylesheet" href="/trips/trips.css">
+</head>
+<body class="ui-has-tabbar">
+
+<header class="ui-topbar tr-top">
+  <a class="ui-square" href="/?catalog" aria-label="All apps">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+  </a>
+  <div class="tr-top__title">
+    <span class="tr-top__name">Egypt</span>
+    <span class="tr-top__sub" id="topSub">Before the trip</span>
+  </div>
+  <div class="tr-seg" role="group" aria-label="Screens">
+    <button data-act="tab" data-tab="before">Before the trip</button>
+    <button data-act="tab" data-tab="during">During the trip</button>
+  </div>
+  <button class="ui-btn ui-btn--sm tr-top__log" data-act="exp-add">Log spending</button>
+  <button class="ui-square" data-act="menu" aria-label="Export and data">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>
+  </button>
+</header>
+
+<main>
+  <div id="page-before" class="tr-page"></div>
+  <div id="page-during" class="tr-page" hidden></div>
+</main>
+
+<nav class="ui-tabbar" aria-label="Screens">
+  <button class="ui-tab" data-act="tab" data-tab="before">
+    <span class="ui-tab__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5l1 1 2-2M4 12l1 1 2-2M4 17.5l1 1 2-2"/></svg></span>
+    Before
+  </button>
+  <button class="ui-fab" data-act="exp-add" aria-label="Log spending">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+      stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="ui-tab" data-act="tab" data-tab="during">
+    <span class="ui-tab__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>
+    During
+  </button>
+</nav>
+
+<div class="ui-scrim" id="scrim"></div>
+<div class="ui-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="ui-sheet__grab"></div>
+  <div class="ui-sheet__head">
+    <h2 class="ui-sheet__title" id="sheetTitle"></h2>
+    <button class="ui-square" data-act="close" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="ui-sheet__body" id="sheetBody"></div>
+</div>
+
+<div class="ui-toast" id="toast" role="status"><span class="msg"></span><button hidden></button></div>
+<input type="file" id="fileIn" hidden>
+<div id="print" class="tr-print" aria-hidden="true"></div>
+
+<script src="/shared/store.js"></script>
+<script src="/trips/seed.js"></script>
+<script src="/trips/app.js"></script>
+</body>
+</html>

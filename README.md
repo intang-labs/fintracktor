@@ -1,10 +1,64 @@
-# Fintracktor
+# Studio
 
-A small progressive web app for tracking savings and investments by hand, against
-a target and a date. It runs entirely in the browser: no account, no server, no
-analytics, and no request ever carries your figures anywhere.
+A personal studio of small progressive web apps, installed once as a single
+home-screen app. Opening it shows a catalogue; picking an app loads that app.
+Everything runs in the browser: no account, no server, no analytics, and no
+request ever carries your data anywhere.
 
-## What it does
+| App | Path | What it is for |
+| --- | --- | --- |
+| Trips | `/trips/` | The Egypt anniversary trip: everything to sort before you go, then each day's plan while you are there |
+| Fintracktor | `/fintracktor/` | Savings and investments against a target and a date, and a spending log with a monthly cap |
+
+## Where the app opens
+
+The installed app always starts at `/`, whether from its icon or a `webapp://`
+link, because neither can say anything more. So where it lands is a setting on
+the catalogue, **Start on**: the catalogue, the last app used, Trips or
+Fintracktor. A short script in the page's head forwards before anything paints.
+Each app's back arrow goes to `/?catalog`, which always shows the catalogue.
+
+Fintracktor's old quick-add URLs still work at the root: `/?spend=…` and
+`/#spend=…` are handed on to `/fintracktor/` unchanged. Turning on Fintracktor's
+**Open the keypad on launch** also sets **Start on** to Fintracktor, since a Back
+Tap opens the studio first.
+
+Both apps share one design language (`public/shared/clear-ui.css`): Helvetica
+Neue at one weight, large sentence-case titles, one accent per app, flat panels,
+and rows with inset hairlines. Trips uses it now; Fintracktor moves to it next.
+
+## Trips
+
+Two pages, one tap apart.
+
+**Before the trip** collects what needs sorting, most serious first: the route
+and whether it is feasible, every journey with times in its own zone and the
+duration worked out across zones, passports and e-visas, cards and cash, the
+budget against its ceiling with a cut list, stays, tickets, a checklist, and the
+research behind every figure.
+
+**During the trip** opens on today: the plan with what is next, Directions to
+each place, tonight's bed, the day's journeys, what you have spent and the cash
+left, and the numbers to call if something goes wrong. Days at home show India
+time first, days in Egypt show Cairo time first.
+
+The plan starts from the brief: flying out of Delhi at 03:00 on 3 Feb, landing
+in Cairo at 09:55, and leaving Cairo at 11:25 on 10 Feb. Every researched fact
+carries its source, the date it was checked and how sure it is; nothing is
+fetched live, and anything nobody has confirmed says *Needs verification*.
+
+What it will not keep: a card's full number, CVV, PIN or OTP (only a name and the
+last four digits; a longer number is cleared, and one typed into a note is
+refused), or a passport number (only the expiry date). Booking files attached to
+a journey or a stay are kept in IndexedDB on the device and open offline.
+
+Exports: **Markdown** (the whole plan as text), **Print or save as PDF**
+(day by day, journeys, stays, budget and contacts), and a **JSON backup** that
+**Restore** accepts. Attached files are not in the backup.
+
+## Fintracktor
+
+### What it does
 
 You log two numbers whenever you feel like it — what is in the bank, and the
 total you have put into investments. From those, and a target for each, the app
@@ -15,7 +69,7 @@ away to push against, so the app divides what is left by the months remaining an
 tells you what your balance should be by the end of *this* month, with a bar that
 fills as you close the gap.
 
-## Investments mean money you put in
+### Investments mean money you put in
 
 Market value is deliberately out of scope. The app never asks what a portfolio is
 worth and never attributes growth, so your invested target is reached when you
@@ -30,7 +84,7 @@ Because the figure is cumulative, the monthly contribution is just the differenc
 between two entries — so the app derives it rather than asking, and the entry
 form is two numbers rather than three.
 
-### Entering it
+#### Entering it
 
 Nobody thinks "my running total is now ₹3,15,000"; they think "I put in ₹15,000
 this month". So the invested field takes a **contribution** by default and shows
@@ -45,7 +99,7 @@ Entering a contribution into the Total field is the easy mistake, and it reads a
 a large loss. Any entry that lowers the running total is challenged before it is
 stored, naming both figures.
 
-## Expenses
+### Expenses
 
 Expenses are a **separate record** from the savings balance. You still type your
 bank balance by hand each month; nothing here adjusts it. The two are never
@@ -67,7 +121,7 @@ magnitude — where the money went, biggest first — so the bar length carries 
 comparison and the label carries the identity. There is deliberately no
 colour-per-category scheme to learn or to fail a colourblind reader.
 
-## Logging an expense from a Back Tap
+### Logging an expense from a Back Tap
 
 iOS can run a Shortcut when you tap the back of the phone, and that is as far as
 iOS will go: **a Shortcut cannot write into this app's storage.** It does not
@@ -78,7 +132,7 @@ the gesture.
 If the link will also carry the amount, the typing disappears too; see below for
 why that part is worth testing rather than assuming.
 
-### The Shortcut
+#### The Shortcut
 
 `webapp://` opens an installed home-screen web app. **The URL has to match the
 installed one exactly, trailing slash included**, and getting it wrong does not
@@ -101,16 +155,19 @@ Then **Settings → Accessibility → Touch → Back Tap → Double Tap** and pi
 
 Finally, in Fintracktor: **Setup → Open the keypad on launch**. The app then opens
 straight into a new expense. Back tap, type the amount, pick a category, save.
+Turning it on also sets the studio's **Start on** to Fintracktor, so the launch
+goes past the catalogue.
 
 **Do not append anything to that URL.** Adding `#spend` to it has been observed to
 stop it working on iOS: the match is strict enough that even a fragment breaks it.
 That is why the keypad is a setting rather than a URL parameter — the app cannot
 be told anything through a `webapp://` link beyond "open".
 
-### Carrying the amount in, in a browser
+#### Carrying the amount in, in a browser
 
 In a browser tab, where ordinary URLs apply, the app does read the figure from the
-URL, in either the query or the hash:
+URL, in either the query or the hash. The studio's root hands these on to
+`/fintracktor/`, so links made before the studio existed keep working:
 
 ```
 https://fintracktor.netlify.app/?spend=250&cat=food&note=lunch
@@ -130,11 +187,14 @@ exporting a JSON backup from one and restoring it in the other.
 
 ## Where the data lives
 
-In IndexedDB on the device, with `localStorage` as a fallback for private windows.
+In IndexedDB on the device, one database per app (`fintracktor`, `trips`), with
+`localStorage` as a fallback for private windows. Fintracktor kept its database
+name when it moved to `/fintracktor/`, and the origin is the same, so existing
+data carried over.
 It is never transmitted. That also means it is exactly as durable as the browser
 profile holding it: clear site data and it is gone.
 
-So export regularly. Setup offers three:
+So export regularly. Fintracktor's Setup offers these:
 
 | Export | Contents |
 | --- | --- |
@@ -152,15 +212,16 @@ whole site.
 
 ```sh
 npm run dev     # serve public/ at http://localhost:8080
-npm test        # all three suites below, in Chromium
-npm run icons   # re-render the PNG icons from the vector mark
+npm test        # all four suites below, in Chromium
+npm run icons   # re-render the PNG icons (add studio or fintracktor for one set)
 ```
 
 | Suite | Covers |
 | --- | --- |
 | `tools/smoke-test.mjs` | pace maths, the entry sheet, history, CSV bodies, persistence |
 | `tools/expenses-test.mjs` | expenses, categories, the cap, and the quick-add URL |
-| `tools/sw-freshness-test.mjs` | that a deploy actually reaches an installed app |
+| `tools/sw-freshness-test.mjs` | that a deploy actually reaches an installed app, and every page opens offline |
+| `tools/trips-test.mjs` | the catalogue and where launches land, Trips before and during, the card guard, exports, backup and restore |
 
 `tools/serve.mjs` holds the static server, the frozen clock and the reporter they
 share.
@@ -180,8 +241,10 @@ markup, JavaScript or CSS from the cache would pin an installed app to whatever
 shipped first — new HTML running against old code, which is a real bug this
 project has already shipped once.
 
-`netlify.toml` backs that up with `must-revalidate` on the shell, the worker, the
-manifest, `app.js` and `styles.css`; icons are immutable and cached for a year.
+`netlify.toml` backs that up with `must-revalidate` on every page, script and
+stylesheet, the worker and the manifest; icons are immutable and cached for a
+year. One worker at `/` serves all the apps, and it caches every page on install,
+so an app opens offline even before its first visit.
 When a new worker replaces one already in charge, the page offers a **Reload**
 prompt rather than swapping itself underneath you mid-entry.
 
@@ -193,14 +256,17 @@ shape of what is cached.
 ## Layout
 
 ```
-public/           the entire deployed site
-  index.html      shell and static forms
-  app.js          storage, pace maths, rendering, exports
-  styles.css      design tokens and every component
-  sw.js           offline cache and update prompt
-  icons/          generated — see tools/make-icons.mjs
-design/           the multi-artboard design canvas the app was built from
-tools/            icon generation and the smoke test
+public/             the entire deployed site
+  index.html        the catalogue, and where a launch is forwarded
+  studio.js/.css    the catalogue's tiles and the Start on setting
+  shared/           clear-ui.css (design language), store.js (on-device storage)
+  fintracktor/      index.html, app.js, styles.css
+  trips/            index.html, seed.js (the plan and research), app.js, trips.css
+  sw.js             offline cache and update prompt, for every app
+  manifest.webmanifest
+  icons/            generated — see tools/make-icons.mjs
+design/             the multi-artboard design canvas Fintracktor was built from
+tools/              icon generation, the static server and the test suites
 ```
 
 `design/*.dc.html` are the source artboards; `design/fintracktor.html` is the
