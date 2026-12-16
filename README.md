@@ -9,6 +9,7 @@ exchange rates, by the Converter.
 | App | Path | What it is for |
 | --- | --- | --- |
 | Trips | `/trips/` | The Egypt anniversary trip: everything to sort before you go, then each day's plan while you are there |
+| Bookings | `/bookings/` | Every hotel, taxi, tour and ticket, flight and train on a day-by-day timeline, with up to three documents each |
 | Fintracktor | `/fintracktor/` | Savings and investments against a target and a date, and a spending log with a monthly cap |
 | Converter | `/convert/` | Rupees, Egyptian pounds, dollars, Kuwaiti dinars and euros, with a calculator. Also opens inside Trips |
 
@@ -17,7 +18,7 @@ exchange rates, by the Converter.
 The installed app always starts at `/`, whether from its icon or a `webapp://`
 link, because neither can say anything more. So where it lands is a setting on
 the catalogue, **Start on**: the catalogue, the last app used, Trips,
-Fintracktor or the Converter. A short script in the page's head forwards before anything paints.
+Bookings, Fintracktor or the Converter. A short script in the page's head forwards before anything paints.
 Each app's back arrow goes to `/?catalog`, which always shows the catalogue.
 
 Fintracktor's old quick-add URLs still work at the root: `/?spend=…` and
@@ -25,9 +26,10 @@ Fintracktor's old quick-add URLs still work at the root: `/?spend=…` and
 **Open the keypad on launch** also sets **Start on** to Fintracktor, since a Back
 Tap opens the studio first.
 
-Both apps share one design language (`public/shared/clear-ui.css`): Helvetica
+The apps share one design language (`public/shared/clear-ui.css`): Helvetica
 Neue at one weight, large sentence-case titles, one accent per app, flat panels,
-and rows with inset hairlines. Trips uses it now; Fintracktor moves to it next.
+and rows with inset hairlines. Trips, Bookings and the Converter use it now;
+Fintracktor moves to it next.
 
 ## Trips
 
@@ -53,11 +55,52 @@ verification*. Exchange rates are the exception: see the Converter.
 What it will not keep: a card's full number, CVV, PIN or OTP (only a name and the
 last four digits; a longer number is cleared, and one typed into a note is
 refused), or a passport number (only the expiry date). Booking files attached to
-a journey or a stay are kept in IndexedDB on the device and open offline.
+a journey, a stay or a ticket are kept in IndexedDB on the device and open
+offline, three at most each. Journeys, Stays, Tickets and the day on **During**
+each link to the same day in Bookings.
 
 Exports: **Markdown** (the whole plan as text), **Print or save as PDF**
 (day by day, journeys, stays, budget and contacts), and a **JSON backup** that
-**Restore** accepts. Attached files are not in the backup.
+**Restore** accepts. The backup carries the attached files too, so one file moves
+everything to another phone.
+
+## Bookings
+
+A second view of the same trip, for the bookings themselves. It reads and writes
+the Trips data (database `trips`), so a hotel booked here is booked in Trips, and
+the other way round; each app picks up the other's changes when it comes back to
+the screen.
+
+**The timeline** across the top has a column per day, 2 to 11 Feb, and a row per
+kind: hotels as bars over the nights they cover, then taxis, tours and tickets,
+and flights and trains as markers. A filled marker means everything that day is
+booked; a ring means something is still to book, with a number when there is
+more than one. Tapping a day jumps to it, and the column follows as you scroll.
+The four counters above it filter both to one kind.
+
+**The days** below list every booking in time order: check-outs first, timed
+things by the actual moment across zones (a 03:00 departure from Delhi comes
+before an 08:05 one in Kuwait), then tonight's bed. Each time shows its own zone.
+A ticket with no time of its own takes the time of the matching place in the day's
+plan, and says so.
+
+**A booking** opens as a sheet: status (**To book**, **Booked**, **Paid**,
+**Cancelled**), the reference with a copy button, the phone with a call link,
+the address with a map link, and its documents. **Add a PDF or photo** takes up to
+three per booking, 15 MB each; they open full screen without a connection, and
+**Share or save** hands one to another app, for showing a voucher at a desk.
+Marking a booking Booked or Paid records that you confirmed it: the app never
+marks anything booked on its own.
+
+Six Egypt car transfers are added to the plan as journeys to book: the airport to
+Giza on arrival, Giza to the museum and on to the airport, the Aswan and Hurghada
+airport runs, and the last night near Cairo airport. Deleting one keeps it
+deleted.
+
+A reference, a phone number, notes: none of it is required, and anything that
+looks like a card number is refused. The menu saves the same backup as Trips,
+documents included, and restores either app's.
+
 
 ## Converter
 
@@ -220,9 +263,10 @@ exporting a JSON backup from one and restoring it in the other.
 
 ## Where the data lives
 
-In IndexedDB on the device, one database per app (`fintracktor`, `trips`, and
-`rates` for the Converter's last live rates), with
-`localStorage` as a fallback for private windows. Fintracktor kept its database
+In IndexedDB on the device, one database per app (`fintracktor`; `trips`,
+shared by Trips and Bookings, with the attached documents in a store of their
+own; and `rates` for the Converter's last live rates), with
+`localStorage` as a fallback for private windows (which cannot hold documents). Fintracktor kept its database
 name when it moved to `/fintracktor/`, and the origin is the same, so existing
 data carried over.
 It is never transmitted. That also means it is exactly as durable as the browser
@@ -246,7 +290,7 @@ whole site.
 
 ```sh
 npm run dev     # serve public/ at http://localhost:8080
-npm test        # all five suites below, in Chromium
+npm test        # all six suites below, in Chromium
 npm run icons   # re-render the PNG icons (add studio or fintracktor for one set)
 ```
 
@@ -257,6 +301,7 @@ npm run icons   # re-render the PNG icons (add studio or fintracktor for one set
 | `tools/sw-freshness-test.mjs` | that a deploy actually reaches an installed app, and every page opens offline |
 | `tools/trips-test.mjs` | the catalogue and where launches land, Trips before and during, the card guard, exports, backup and restore |
 | `tools/convert-test.mjs` | the arithmetic, live rates from each source in turn, saved rates when none answers, the studio tool, and the sheet in Trips; the rate services are mocked |
+| `tools/bookings-test.mjs` | the timeline and its order across zones, filters, editing and the card guard, documents (type, the three-file limit, the viewer, removal), backup with documents and restore, and that Trips sees the same bookings |
 
 `tools/serve.mjs` holds the static server, the frozen clock and the reporter they
 share.
@@ -295,9 +340,11 @@ public/             the entire deployed site
   index.html        the catalogue, and where a launch is forwarded
   studio.js/.css    the catalogue's tiles and the Start on setting
   shared/           clear-ui.css (design language), store.js (on-device storage),
-                    converter.js/.css (the converter, used by /convert/ and Trips)
+                    converter.js/.css (the converter, used by /convert/ and Trips),
+                    backup.js (the trip backup, documents included)
   fintracktor/      index.html, app.js, styles.css
   trips/            index.html, seed.js (the plan and research), app.js, trips.css
+  bookings/         index.html, bookings.js, bookings.css: the timeline over the trip
   convert/          index.html, convert.js, convert.css: the Converter as a tool
   sw.js             offline cache and update prompt, for every app
   manifest.webmanifest

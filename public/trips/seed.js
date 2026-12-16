@@ -349,3 +349,55 @@ window.tripSeed = function tripSeed() {
     lastExport: null,
   };
 };
+
+/* Taxis and transfers in Egypt, from the day plan: each is a car to book.
+   Times are the plan's; those that hang on a flight not yet chosen are blank. */
+window.tripTransfers = function tripTransfers() {
+  const CAI = 'Africa/Cairo';
+  const car = (id, depDate, depTime, from, to, note) => ({ id, mode: 'car', from, to, depDate, depTime, depTz: CAI, arrDate: depDate, arrTime: '', arrTz: CAI,
+    operator: '', phone: '', number: '', ref: '', seat: '', baggage: '', terminalFrom: '', terminalTo: '', price: null, cur: 'EGP', cancellation: '',
+    status: 'research', verify: 'unverified', url: '', note, files: [] });
+  return [
+    car('t-cai-giza', '2027-02-03', '11:15', 'Cairo airport (CAI)', 'Giza hotel', 'Pickup after the ATM and SIM in arrivals. Time from the day plan.'),
+    car('t-giza-gem', '2027-02-04', '08:00', 'Giza hotel', 'Grand Egyptian Museum, then Cairo airport', 'Bags stay in the car during the museum; on to the airport at 12:30. Times from the day plan.'),
+    car('t-asw-in', '2027-02-04', '', 'Aswan airport (ASW)', 'Aswan hotel', 'Set the time once the Cairo → Aswan flight is chosen.'),
+    car('t-hrg-out', '2027-02-09', '17:30', 'Hurghada hotel', 'Hurghada airport (HRG)', 'Time from the day plan; move it with the flight.'),
+    car('t-cai-night', '2027-02-09', '', 'Cairo airport (CAI)', 'Airport hotel', 'Many airport hotels run a free shuttle: ask when booking. Set the time once the Hurghada flight is chosen.'),
+    car('t-cai-out', '2027-02-10', '08:00', 'Airport hotel', 'Cairo airport (CAI)', 'Three hours before the 11:25 flight. Time from the day plan.'),
+  ];
+};
+
+/* The trip's bookings, as the Bookings tool and the studio count them: every
+   stay, every journey (a car is a taxi or transfer; a day trip or a boat is a
+   tour), and every planned ticket or activity that costs something or that
+   you have attached a reference or a document to. */
+window.tripBookings = function tripBookings(doc) {
+  const lane = l => l.mode === 'car' ? 'taxi' : l.mode === 'tour' || l.mode === 'boat' ? 'tour' : 'travel';
+  const out = [];
+  for (const r of doc.stays || []) out.push({ key: 'stay:' + r.id, kind: 'stay', lane: 'hotel', rec: r });
+  for (const r of doc.legs || []) out.push({ key: 'leg:' + r.id, kind: 'leg', lane: lane(r), rec: r });
+  for (const r of doc.activities || []) if (r.planned && (r.price !== 0 || r.ref || (r.files || []).length)) out.push({ key: 'act:' + r.id, kind: 'act', lane: 'tour', rec: r });
+  return out;
+};
+
+/* Fill in what an older or partial document lacks, so every page that reads
+   the trip (Trips, Bookings) sees the same shape. Additions to the plan made
+   after it was first saved are applied once, and recorded in doc.applied, so
+   one you delete stays deleted. */
+window.tripNormalise = function tripNormalise(doc) {
+  const seed = tripSeed();
+  const fresh = !doc;
+  const s = Object.assign(seed, doc || {});
+  for (const k of ['cards', 'expenses', 'questions', 'prep', 'notes', 'links', 'activities', 'budget', 'days', 'legs', 'stays', 'travellers']) if (!Array.isArray(s[k])) s[k] = seed[k];
+  for (const k of ['legs', 'stays', 'travellers', 'activities']) for (const r of s[k]) if (!Array.isArray(r.files)) r.files = [];
+  s.cash = Object.assign(seed.cash, s.cash || {});
+  if (!Array.isArray(s.cash.entries)) s.cash.entries = [];
+  s.applied = fresh || !Array.isArray(doc.applied) ? [] : doc.applied;
+  if (fresh) { s.legs.push(...tripTransfers()); s.applied.push('transfers-2027-02'); }
+  else if (!s.applied.includes('transfers-2027-02')) {
+    const have = new Set(s.legs.map(l => l.id));
+    s.legs.push(...tripTransfers().filter(l => !have.has(l.id)));
+    s.applied.push('transfers-2027-02');
+  }
+  return s;
+};

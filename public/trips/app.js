@@ -77,7 +77,7 @@ const VERIFY = { live: ['Verified live', 'ok'], official: ['Official source', 'o
 const BSTATUS = { estimate: ['Estimate', ''], quoted: ['Quoted', 'accent'], booked: ['Booked', 'ok'], paid: ['Paid', 'ok'] };
 const VISA = { 'not-started': ['Not applied', 'warn'], applied: ['Applied', ''], approved: ['Approved', 'ok'], printed: ['Approved, printed', 'ok'] };
 const PAY = { card: 'Card', cash: 'Cash', mixed: 'Card and cash' };
-const MODES = { train: 'Train', flight: 'Flight', bus: 'Bus', car: 'Car', tour: 'Day trip', boat: 'Boat', other: 'Other' };
+const MODES = { train: 'Train', flight: 'Flight', bus: 'Bus', car: 'Car or taxi', tour: 'Day trip', boat: 'Boat', other: 'Other' };
 const CATS = ['Food', 'Transport', 'Tickets', 'Tips', 'Shopping', 'Stay', 'Other'];
 const opts = o => Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]);
 const pill = (map, key) => { const [t, tone] = map[key] || [key, '']; return `<span class="ui-status${tone ? ' ui-status--' + tone : ''}">${esc(t)}</span>`; };
@@ -243,15 +243,7 @@ function gaps() {
 }
 
 /* ── state load and seed upkeep ────────────────────────────────────────── */
-function normalise(doc) {
-  const seed = tripSeed();
-  const s = Object.assign(seed, doc || {});
-  for (const k of ['legs', 'stays', 'travellers']) for (const r of s[k]) if (!Array.isArray(r.files)) r.files = [];
-  for (const k of ['cards', 'expenses', 'questions', 'prep', 'notes', 'links', 'activities', 'budget', 'days']) if (!Array.isArray(s[k])) s[k] = seed[k];
-  s.cash = Object.assign(seed.cash, s.cash || {});
-  if (!Array.isArray(s.cash.entries)) s.cash.entries = [];
-  return s;
-}
+const normalise = doc => tripNormalise(doc);     // in seed.js, shared with Bookings
 
 /* ═══ BEFORE ══════════════════════════════════════════════════════════════ */
 const SECTIONS = [['s-attention', 'To do'], ['s-route', 'Route'], ['s-travel', 'Journeys'], ['s-docs', 'Documents'],
@@ -312,6 +304,8 @@ const row = ({ act, id, icon, title, meta, end, extra = '', tag = 'button', attr
     ${act ? `<span class="ui-row__chev">${ico('chev', 16, 2)}</span>` : ''}
   </${tag}>`;
 };
+// Bookings is its own tool over the same trip: every booking, day by day, with its documents.
+const bookingsLink = (date, label = 'Bookings, day by day') => `<a class="ui-btn ui-btn--outline ui-btn--sm" href="/bookings/${date ? '#d=' + date : ''}">${ico('calendar', 16)} ${label}</a>`;
 const addBtn = (act, label, extra = '') => `<button class="ui-btn ui-btn--outline ui-btn--sm tr-add" data-act="${act}" ${extra}>${ico('plus', 16, 2)} ${label}</button>`;
 
 function countUnverified() {
@@ -410,7 +404,7 @@ function secTravel() {
   return `<section class="ui-section" id="s-travel">
     ${head('Journeys', 'Kota to Cairo and back', 'Times are local to where each journey leaves and lands. Durations are worked out from the zones, so a wrong time shows up as a wrong duration.')}
     <div class="ui-rows">${rows}</div>
-    ${addBtn('leg-add', 'Add a journey')}
+    <div class="tr-row-actions">${addBtn('leg-add', 'Add a journey')}${bookingsLink()}</div>
     <h3 class="tr-sub">Where to book</h3>
     <p class="ui-meta tr-sub-lead">Operators first. Comparison sites are for checking prices, not for trusting times.</p>
     <div class="tr-links">${S.links.map(k => ext(k.url, `${esc(k.label)} ${ico('link', 14)}`, 'ui-chip')).join('')}</div>
@@ -537,7 +531,7 @@ function secStays() {
         meta: `${dayShort(r.in)} → ${dayShort(r.out)} · ${s.nights} night${s.nights > 1 ? 's' : ''}${s.price ? ' · ' + inr(s.price) : ''}${s.ref ? ' · Ref ' + esc(s.ref) : ''}<br>${esc(s.name ? (s.area || '') : s.candidates)}`,
         end: pill(STATUS, s.status) }); }).join('')}
     </div>
-    ${addBtn('stay-add', 'Add a stay')}
+    <div class="tr-row-actions">${addBtn('stay-add', 'Add a stay')}${bookingsLink()}</div>
   </section>`;
 }
 
@@ -555,7 +549,7 @@ function secTickets() {
         <span class="ui-row__end"><span class="ui-row__value">${x.price ? money(x.price, x.cur) : x.price === 0 ? 'Free' : '—'}</span><span class="ui-meta">${x.optional ? 'Optional' : 'Planned'}</span></span>
       </div>`).join('')}
     </div>
-    ${addBtn('act-add', 'Add a ticket or activity')}
+    <div class="tr-row-actions">${addBtn('act-add', 'Add a ticket or activity')}${bookingsLink()}</div>
   </section>`;
 }
 
@@ -619,7 +613,7 @@ function secData() {
     <div class="ui-rows">
       ${row({ act: 'export-md', icon: 'doc', title: 'Export as Markdown', meta: 'The whole plan as a text file' })}
       ${row({ act: 'print', icon: 'file', title: 'Print or save as PDF', meta: 'Day by day, journeys, stays, budget and contacts' })}
-      ${row({ act: 'backup', icon: 'down', title: 'Back up as JSON', meta: S.lastExport ? `Last backup ${dateOnly(S.lastExport)}` : 'For moving to another phone. Attached files are not included.' })}
+      ${row({ act: 'backup', icon: 'down', title: 'Back up as JSON', meta: `${S.lastExport ? `Last backup ${dateOnly(S.lastExport)}. ` : ''}For moving to another phone. Attached files go in it too.` })}
       ${row({ act: 'restore', icon: 'up', title: 'Restore a backup', meta: 'Replaces what is here now' })}
       ${row({ act: 'reset', icon: 'alert', title: 'Start again from the brief', meta: 'Erases your edits on this device' })}
     </div>
@@ -711,6 +705,7 @@ function renderDuring() {
         : `<p class="ui-panel ui-meta">${esc(d.tonight || 'No hotel on this day.')}</p>`}
 
       ${legs.length ? `<h2 class="tr-sub">Journeys</h2><div class="ui-rows">${legs.map(l => row({ act: 'leg', id: l.id, icon: l.mode, title: `${esc(l.from)} → ${esc(l.to)}`, meta: legMeta(l), end: pill(STATUS, l.status) })).join('')}</div>` : ''}
+      <div class="tr-row-actions">${bookingsLink(d.date, 'This day\'s bookings and documents')}</div>
 
       <h2 class="tr-sub">Spent ${isToday ? 'today' : 'this day'}</h2>
       <div class="tr-rates">
@@ -849,18 +844,22 @@ function editForm({ title, fields, value, onSave, onDelete, intro = '', after = 
 }
 
 /* ── attached files (booking PDFs, e-visas, tickets) ───────────────────── */
+const MAX_FILES = 3;   // per booking, as in Bookings
 function filesHTML(rec) {
-  return `<div class="tr-files"><h3 class="tr-formsec">Files on this device</h3>
+  return `<div class="tr-files"><h3 class="tr-formsec">Files on this device <span class="ui-meta">${rec.files.length} of ${MAX_FILES}</span></h3>
     <div class="ui-rows" data-files>${rec.files.map(f => `<div class="ui-row"><span class="ui-row__icon">${ico('file', 18)}</span>
       <button type="button" class="ui-row__main" data-open-file="${f.id}"><span class="ui-row__title">${esc(f.name)}</span><span class="ui-row__meta">${Math.max(1, Math.round(f.size / 1024))} KB · open</span></button>
       <button type="button" class="ui-square" data-rm-file="${f.id}" aria-label="Remove ${esc(f.name)}">${ico('close', 16)}</button></div>`).join('') || '<div class="ui-row ui-meta">No files yet. Attach the booking confirmation so it opens offline.</div>'}</div>
-    <button type="button" class="ui-btn ui-btn--outline ui-btn--sm tr-add" data-add-file>${ico('plus', 16, 2)} Attach a file</button></div>`;
+    ${rec.files.length < MAX_FILES ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm tr-add" data-add-file>${ico('plus', 16, 2)} Attach a PDF or photo</button>` : `<p class="ui-meta tr-after">${MAX_FILES} of ${MAX_FILES}. Remove one to attach another.</p>`}</div>`;
 }
 function bindFiles(root, rec) {
-  root.querySelector('[data-add-file]').onclick = () => {
-    const inp = $('#fileIn'); inp.accept = 'application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.heic';
+  const addBtn = root.querySelector('[data-add-file]');
+  if (addBtn) addBtn.onclick = () => {
+    const inp = $('#fileIn'); inp.accept = 'application/pdf,.pdf,image/*';
     inp.onchange = async () => {
       const f = inp.files[0]; inp.value = ''; if (!f) return;
+      if (rec.files.length >= MAX_FILES) { toast(`Up to ${MAX_FILES} files a booking.`); return; }
+      if (!/^image\/|pdf$/.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('Attach a PDF or a photo.'); return; }
       if (f.size > 15 * 1024 * 1024) { toast('That file is over 15 MB.'); return; }
       const fid = uid('f');
       try { await store.putFile(fid, f); } catch { toast('This browser will not store files here. Try the installed app or another browser.'); return; }
@@ -893,7 +892,7 @@ function editLeg(id) {
   editForm({
     title: isNew ? 'New journey' : `${l.from} → ${l.to}`,
     intro: !isNew && t.mins != null ? `<p class="ui-panel ui-meta">Takes ${hm(t.mins)} once the time zones are allowed for.</p>` : '',
-    value: l, files: isNew ? null : l,
+    value: { cur: 'INR', ...l }, files: isNew ? null : l,
     fields: [
       { k: 'mode', label: 'How', type: 'select', options: Object.entries(MODES) },
       { k: 'from', label: 'From', half: true }, { k: 'to', label: 'To', half: true },
@@ -904,9 +903,10 @@ function editLeg(id) {
       { k: 'arrDate', label: 'Date', type: 'date', half: true }, { k: 'arrTime', label: 'Time', type: 'time', half: true },
       tzField('arrTz', 'Time zone'), { k: 'terminalTo', label: 'Terminal or station', half: true },
       { section: 'Booking' },
-      { k: 'operator', label: 'Operator', half: true }, { k: 'number', label: 'Flight, train or bus no.', half: true },
-      { k: 'ref', label: 'Booking reference or PNR', half: true }, { k: 'seat', label: 'Seats, coach, berth', half: true },
-      { k: 'price', label: 'Price for both, ₹', type: 'money', half: true }, { k: 'baggage', label: 'Baggage', half: true },
+      { k: 'operator', label: 'Operator or driver', half: true }, { k: 'number', label: 'Flight, train or bus no.', half: true },
+      { k: 'ref', label: 'Booking reference or PNR', half: true }, { k: 'phone', label: 'Contact phone', type: 'tel', half: true },
+      { k: 'price', label: 'Price for both', type: 'money', half: true }, { k: 'cur', label: 'Currency', type: 'select', options: [['INR', '₹'], ['EGP', 'EGP'], ['USD', 'US$']], half: true },
+      { k: 'seat', label: 'Seats, coach, berth', half: true }, { k: 'baggage', label: 'Baggage', half: true },
       { k: 'cancellation', label: 'Cancellation terms' },
       statusField, verifyField,
       { k: 'url', label: 'Official booking page', type: 'url', placeholder: 'https://' },
@@ -942,12 +942,13 @@ function editStay(id) {
 }
 
 function editActivity(id) {
-  const isNew = !id, a = isNew ? { id: uid('a'), name: '', place: '', date: selDay || S.trip.start, price: null, cur: 'EGP', per: 'person', placeholder: false, planned: true, optional: false, cut: null, need: '', status: 'research', verify: 'unverified', url: '', checked: '', note: '' } : S.activities.find(x => x.id === id);
+  const isNew = !id, a = isNew ? { id: uid('a'), name: '', place: '', date: selDay || S.trip.start, time: '', ref: '', price: null, cur: 'EGP', per: 'person', placeholder: false, planned: true, optional: false, cut: null, need: '', status: 'research', verify: 'unverified', url: '', checked: '', note: '', files: [] } : S.activities.find(x => x.id === id);
   editForm({
-    title: isNew ? 'New ticket or activity' : a.name, value: { ...a, per: a.per || 'person' },
+    title: isNew ? 'New ticket or activity' : a.name, value: { ...a, per: a.per || 'person' }, files: isNew ? null : a,
     fields: [
       { k: 'name', label: 'Name' },
       { k: 'place', label: 'Place, for the map', half: true }, { k: 'date', label: 'Day', type: 'date', half: true },
+      { k: 'time', label: 'Time, local', type: 'time', half: true }, { k: 'ref', label: 'Booking reference', half: true },
       { k: 'price', label: 'Price', type: 'number', half: true }, { k: 'cur', label: 'Currency', type: 'select', options: [['EGP', 'EGP'], ['USD', 'US$'], ['INR', '₹']], half: true },
       { k: 'per', label: 'Price is', type: 'select', options: [['person', 'Per person'], ['group', 'For both']], half: true },
       { k: 'cut', label: 'Cut order if over budget', type: 'number', half: true, hint: 'Blank: never cut' },
@@ -1273,22 +1274,28 @@ const ACTIONS = {
   exp: el => editExpense(el.dataset.id), 'exp-add': el => editExpense(null, el.dataset.day),
   'export-md': async () => { download(`egypt-trip-${todayIST()}.md`, 'text/markdown', markdown()); closeSheet(); toast('Markdown exported.'); },
   print: () => { $('#print').innerHTML = printHTML(); closeSheet(); setTimeout(() => print(), 50); },
-  backup: async () => { S.lastExport = todayIST(); await save(); download(`egypt-trip-backup-${todayIST()}.json`, 'application/json', JSON.stringify({ app: 'trips', exportedAt: new Date().toISOString(), doc: S }, null, 2)); closeSheet(); render(); toast('Backup saved. Attached files are not in it.'); },
+  backup: async () => {
+    S.lastExport = todayIST(); await save();
+    const b = await TripBackup.pack(store, S);
+    download(`egypt-trip-backup-${todayIST()}.json`, 'application/json', b.text); closeSheet(); render();
+    toast(`Backup saved${b.count ? `, with ${b.count} file${b.count > 1 ? 's' : ''}` : ''}.${b.missing ? ` ${b.missing} could not be read.` : ''}`);
+  },
   restore: () => {
     const inp = $('#fileIn'); inp.accept = 'application/json,.json';
     inp.onchange = async () => {
       const f = inp.files[0]; inp.value = ''; if (!f) return;
       try {
-        const j = JSON.parse(await f.text()); const doc = j.doc || j;
-        if (!doc.trip || !Array.isArray(doc.days)) throw new Error('shape');
-        S = normalise(doc); await save(); closeSheet(); render(); toast('Restored.');
+        const before = S;
+        const { doc, count } = await TripBackup.unpack(store, await f.text());
+        S = normalise(doc); await save(); await TripBackup.prune(store, before, S); closeSheet(); render(); toast(`Restored${count ? `, with ${count} file${count > 1 ? 's' : ''}` : ''}.`);
       } catch { toast('That file is not a Trips backup.'); }
     };
     inp.click();
   },
   reset: el => {
     if (!el.dataset.armed) { el.dataset.armed = '1'; el.querySelector('.ui-row__title').textContent = 'Tap again to erase your edits'; return; }
-    S = normalise(null); save().then(() => { render(); toast('Back to the plan from the brief.'); });
+    const before = S; S = normalise(null);
+    save().then(() => TripBackup.prune(store, before, S)).then(() => { render(); toast('Back to the plan from the brief.'); });
   },
 };
 document.addEventListener('click', e => {
@@ -1328,6 +1335,16 @@ function watchSections() {
   document.querySelectorAll('.tr-sections > section').forEach(s => observer.observe(s));
 }
 setInterval(() => document.querySelectorAll('[data-clock]').forEach(c => { c.innerHTML = clocks(c.dataset.clock); }), 30000);
+
+/* Bookings writes to the same trip. Coming back to this page, from another tab
+   or from the back button's page cache, reads it again so nothing is lost. */
+async function reload() {
+  if (!S || sheet.classList.contains('is-on')) return;
+  const doc = await store.read();
+  if (doc && JSON.stringify(doc) !== JSON.stringify(S)) { S = normalise(doc); render(); }
+}
+addEventListener('pageshow', e => { if (e.persisted) reload(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload(); });
 
 let toastTimer;
 function toast(msg, action, fn) {

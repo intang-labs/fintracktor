@@ -26,7 +26,7 @@
   if (q.has('catalog')) { window.__askedForCatalog = true; history.replaceState(null, '', '/'); return; }
   var pick = null;
   try { pick = localStorage.getItem('studio:launch'); if (pick === 'last') pick = localStorage.getItem('studio:last'); } catch (e) {}
-  if (pick === 'fintracktor' || pick === 'trips' || pick === 'convert') location.replace('/' + pick + '/');
+  if (pick === 'fintracktor' || pick === 'trips' || pick === 'bookings' || pick === 'convert') location.replace('/' + pick + '/');
 })();
 </script>
 <link rel="stylesheet" href="/shared/clear-ui.css">
@@ -55,7 +55,21 @@
       </span>
     </a>
 
-    <a class="st-app ui-in" href="/fintracktor/" style="--d:120ms" data-app="fintracktor">
+    <a class="st-app ui-in" href="/bookings/" style="--d:120ms" data-app="bookings">
+      <span class="st-app__media" style="--app:#23506E">
+        <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg>
+        <span class="st-app__figure fig" id="bkFigure">Bookings</span>
+        <span class="st-app__label" id="bkLabel">Hotels, taxis, tours and flights</span>
+      </span>
+      <span class="st-app__body">
+        <span class="st-app__name">Bookings</span>
+        <span class="st-app__desc">Every hotel, taxi, tour and flight for Egypt on a day-by-day timeline, with the confirmations attached and readable offline.</span>
+      </span>
+    </a>
+
+    <a class="st-app ui-in" href="/fintracktor/" style="--d:180ms" data-app="fintracktor">
       <span class="st-app__media" style="--app:#0B7268">
         <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -69,7 +83,7 @@
       </span>
     </a>
 
-    <a class="st-app ui-in" href="/convert/" style="--d:180ms" data-app="convert">
+    <a class="st-app ui-in" href="/convert/" style="--d:240ms" data-app="convert">
       <span class="st-app__media st-app__media--light" style="--app:#F3EDE4">
         <svg class="st-app__glyph" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -94,6 +108,7 @@
       <button class="ui-chip" data-launch="catalog">All apps</button>
       <button class="ui-chip" data-launch="last">The last app I used</button>
       <button class="ui-chip" data-launch="trips">Trips</button>
+      <button class="ui-chip" data-launch="bookings">Bookings</button>
       <button class="ui-chip" data-launch="fintracktor">Fintracktor</button>
       <button class="ui-chip" data-launch="convert">Converter</button>
     </div>
@@ -110,6 +125,7 @@
 
 <script src="/shared/store.js"></script>
 <script src="/shared/converter.js"></script>
+<script src="/trips/seed.js"></script>
 <script src="/studio.js"></script>
 </body>
 </html>

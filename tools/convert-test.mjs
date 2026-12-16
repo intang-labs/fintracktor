@@ -152,7 +152,7 @@ await page.goto(`${base}/?catalog`, { waitUntil: 'networkidle' });
 await settle(page);
 check('the studio fetches nothing', world.hits.length, 0);
 check('the Converter tile shows the saved rate', `${await text(page, '#convFigure')} ${await text(page, '#convLabel')}`, '₹1.73 for 1 Egyptian pound · saved, 16 Dec');
-check('three tiles in a row on a wide screen', await page.evaluate(() => new Set([...document.querySelectorAll('.st-app')].map(a => a.getBoundingClientRect().top)).size), 1);
+check('two rows of two on a wide screen', await page.evaluate(() => [...document.querySelectorAll('.st-app')].map(a => a.getBoundingClientRect().top).filter((t, i, all) => all.indexOf(t) === i).length), 2);
 await page.click('.st-app[data-app="convert"]');
 await page.waitForURL('**/convert/');
 await settle(page);
