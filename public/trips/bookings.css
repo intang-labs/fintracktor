@@ -1,44 +1,16 @@
-/* Bookings: the clear-ui base with a Nile-blue accent and cool neutrals.
-   Status is carried by fill: a filled node or bar is booked, a ring or a
-   dashed bar is still to book. */
-:root {
-  --accent: #23506E;
-  --accent-hover: #1A3D55;
-  --accent-tint: rgba(35, 80, 110, .14);
-  --accent-wash: rgba(35, 80, 110, .08);
-  --ink-2: #3F4A52;
-  --muted: #66727C;
-  --faint: #A9B4BC;
-  --line: #E5EAEE;
-  --line-strong: #CDD6DD;
-  --surface-2: #F3F6F8;
-  --surface-3: #EAEFF3;
-}
-html.is-locked, html.is-viewing { overflow: hidden; }
-.ui-error { font-size: 15px; color: var(--bad); }
-.ui-toast { z-index: 90; }
+/* Bookings, the third screen of Trips, in its colours. Status is carried by
+   fill: a filled node or bar is booked, a ring or a dashed bar is still to book. */
+html.is-viewing { overflow: hidden; }
 
-/* ── top bar ───────────────────────────────────────────────────────────── */
-.bk-top__title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
-.bk-top__name { font-size: 17px; }
-.bk-top__sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bk-top__trips, .bk-top__add { display: none; }
-.bk-top__plus { color: var(--accent); }
-@media (min-width: 768px) {
-  .bk-top { padding-inline: 24px; }
-  .bk-top__trips, .bk-top__add { display: inline-flex; }
-  .bk-top__plus { display: none; }
-}
+/* Three screens and the spending button: the button goes at the end. */
+.tr-tabbar { grid-template-columns: repeat(3, minmax(0, 1fr)) 84px; }
 
-.bk { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
-.bk-hero { padding-top: 20px; }
-.bk-hero .ui-title { margin-top: 4px; }
-@media (min-width: 1024px) { .bk-hero { padding-top: 44px; } }
+.bk-hero__add { margin-top: 18px; }
 
 .bk-layout { display: grid; gap: 28px; margin-top: 20px; }
 @media (min-width: 1024px) {
   .bk-layout { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 48px; align-items: start; }
-  .bk-side { position: sticky; top: calc(var(--bar-h) + 20px); }
+  .bk-side { position: sticky; top: calc(var(--sticky) + 20px); }
 }
 
 /* ── what is booked, by kind (also the filter) ─────────────────────────── */
@@ -87,7 +59,7 @@ html.is-locked, html.is-viewing { overflow: hidden; }
 
 /* ── day by day ────────────────────────────────────────────────────────── */
 .bk-days { container-type: inline-size; min-width: 0; }
-.bk-day { margin-bottom: 30px; scroll-margin-top: calc(var(--bar-h) + 12px); }
+.bk-day { margin-bottom: 30px; scroll-margin-top: calc(var(--sticky) + 12px); }
 .bk-day__title { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
 .bk-day__sub { margin-top: 2px; font-size: 14px; color: var(--muted); }
 .bk-todo { color: var(--warn); }
@@ -113,7 +85,7 @@ html.is-locked, html.is-viewing { overflow: hidden; }
   transition: background-color .15s var(--ease);
 }
 .bk-ev__card:active { background: var(--surface-2); }
-@media (hover: hover) { .bk-ev__card:hover { background: #FAFCFD; } }
+@media (hover: hover) { .bk-ev__card:hover { background: var(--surface-2); } }
 .bk-ev.is-night .bk-ev__card { padding-block: 8px; background: var(--surface-2); box-shadow: none; }
 .bk-ev.is-night .bk-ev__icon { background: #fff; }
 .bk-ev.is-cancelled .bk-ev__title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
@@ -136,7 +108,7 @@ html.is-locked, html.is-viewing { overflow: hidden; }
 .bk-detail { display: flex; flex-direction: column; gap: 14px; }
 .bk-detail__kind { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .bk-detail__kind svg { color: var(--accent); }
-.bk-status, .bk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-status { display: flex; flex-wrap: wrap; gap: 8px; }
 .bk-fact { align-items: flex-start; gap: 12px; min-height: 52px; }
 .bk-fact__label { flex: none; width: 92px; padding-top: 1px; font-size: 14px; color: var(--muted); }
 .bk-fact__value { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -164,10 +136,7 @@ html.is-locked, html.is-viewing { overflow: hidden; }
 .bk-doc__rm.is-armed { background: var(--bad); color: #fff; }
 .bk-docs__none, .bk-docs__full { margin-top: -6px; }
 
-.bk-formbtns { display: grid; gap: 10px; margin-top: 8px; }
 .bk-addfor { margin-bottom: 12px; }
-.bk-menu__note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
-.bk-menu__note svg { flex: none; margin-top: 2px; }
 
 /* ── a document, full screen ───────────────────────────────────────────── */
 .bk-viewer { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: #111; color: #fff; }

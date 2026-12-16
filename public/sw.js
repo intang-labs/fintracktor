@@ -1,14 +1,14 @@
 /* Offline support for the studio and every app in it, with no build step.
    Bump VERSION to drop every cached response from an older release. */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `studio-${VERSION}`;
 const SHELL = [
   '/', '/index.html', '/studio.css', '/studio.js', '/manifest.webmanifest',
   '/shared/clear-ui.css', '/shared/store.js', '/shared/converter.js', '/shared/converter.css', '/shared/backup.js',
   '/fintracktor/', '/fintracktor/index.html', '/fintracktor/styles.css', '/fintracktor/app.js',
   '/trips/', '/trips/index.html', '/trips/trips.css', '/trips/seed.js', '/trips/app.js',
+  '/trips/bookings.css', '/trips/bookings.js',
   '/convert/', '/convert/index.html', '/convert/convert.css', '/convert/convert.js',
-  '/bookings/', '/bookings/index.html', '/bookings/bookings.css', '/bookings/bookings.js',
   '/icons/studio-192.png', '/icons/studio-512.png', '/icons/studio.svg', '/icons/studio-touch.png',
   '/icons/favicon.svg', '/icons/icon-192.png',
 ];

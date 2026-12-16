@@ -33,7 +33,7 @@ console.log('\nthe studio');
 await page.goto(base, { waitUntil: 'networkidle' });
 await settle(page, 500);
 check('a first launch shows the catalogue', await page.locator('h1').textContent(), 'Your apps');
-check('four apps', await page.locator('.st-app').count(), 4);
+check('three apps', await page.locator('.st-app').count(), 3);
 check('the Trips tile counts down to leaving Kota', await page.locator('#tripsFigure').textContent(), '48 days');
 check('and says when', await page.locator('#tripsLabel').textContent(), 'until Egypt. You leave Kota on 2 Feb.');
 await page.click('.st-app[data-app="trips"]');

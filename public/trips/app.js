@@ -2,8 +2,9 @@
    (IndexedDB, with localStorage as a fallback) and nothing is sent anywhere.
    The one thing fetched is exchange rates, by the converter, when you open it.
 
-   Two screens:
+   Three screens:
      Before the trip – what to book, where, what it costs, what is unresolved.
+     Bookings        – every booking day by day, with its documents (bookings.js).
      During the trip – today's plan, tonight's bed, what you spent, cash left.
 
    Times are stored as local wall-clock time plus an IANA zone, never as a
@@ -43,6 +44,7 @@ const dayShort = iso => fmtD(iso, { weekday: 'short', day: 'numeric', month: 'sh
 const dayLong = iso => fmtD(iso, { weekday: 'long', day: 'numeric', month: 'long' });
 const dateOnly = iso => fmtD(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 const diffDays = (a, b) => Math.round((Dt(b) - Dt(a)) / 864e5);
+const addDays = (iso, n) => new Date(Dt(iso).getTime() + n * 864e5).toISOString().slice(0, 10);
 const addMonths = (iso, m) => { const d = Dt(iso); d.setUTCMonth(d.getUTCMonth() + m); return d.toISOString().slice(0, 10); };
 
 function nowIn(tz) {
@@ -113,6 +115,8 @@ const P = {
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
   swap: '<path d="M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5"/>',
+  clip: '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
 };
 const ico = (n, s = 20, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.other}</svg>`;
 
@@ -304,8 +308,8 @@ const row = ({ act, id, icon, title, meta, end, extra = '', tag = 'button', attr
     ${act ? `<span class="ui-row__chev">${ico('chev', 16, 2)}</span>` : ''}
   </${tag}>`;
 };
-// Bookings is its own tool over the same trip: every booking, day by day, with its documents.
-const bookingsLink = (date, label = 'Bookings, day by day') => `<a class="ui-btn ui-btn--outline ui-btn--sm" href="/bookings/${date ? '#d=' + date : ''}">${ico('calendar', 16)} ${label}</a>`;
+// To the Bookings screen: every booking, day by day, with its documents.
+const bookingsLink = (date, label = 'Bookings, day by day') => `<button class="ui-btn ui-btn--outline ui-btn--sm" data-act="bookings"${date ? ` data-date="${date}"` : ''}>${ico('calendar', 16)} ${label}</button>`;
 const addBtn = (act, label, extra = '') => `<button class="ui-btn ui-btn--outline ui-btn--sm tr-add" data-act="${act}" ${extra}>${ico('plus', 16, 2)} ${label}</button>`;
 
 function countUnverified() {
@@ -751,7 +755,11 @@ function closeSheet() {
   sheetClose?.(); sheetClose = null;
 }
 scrim.addEventListener('click', closeSheet);
-addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('is-on')) closeSheet(); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (Bookings.closeViewer()) return;            // a document full screen closes first
+  if (sheet.classList.contains('is-on')) closeSheet();
+});
 (() => { // drag the grab handle down to close
   let y0 = null, dy = 0;
   const grab = $('.ui-sheet__grab');
@@ -796,8 +804,23 @@ function readForm(root, fields) {
   return out;
 }
 
-/* Edit a record: fields, then Save, optional Delete (two taps), optional files. */
-function editForm({ title, fields, value, onSave, onDelete, intro = '', after = '', files = null, saveLabel = 'Save', validate }) {
+// A run of 13 to 19 digits that passes the Luhn check is a card number.
+function looksLikeCard(text) {
+  for (const m of String(text || '').matchAll(/(?:\d[ -]?){13,19}/g)) {
+    const d = m[0].replace(/\D/g, '');
+    if (d.length < 13 || d.length > 19) continue;
+    let sum = 0;
+    for (let i = 0; i < d.length; i++) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+    if (sum % 10 === 0) return true;
+  }
+  return false;
+}
+
+/* Edit a record: fields, then Save, optional Delete (two taps), optional files.
+   After saving, done() runs in place of closing the sheet (Bookings uses it to
+   go back to the booking). Deleting a record deletes its files too. Any text
+   field that holds a card number is refused. */
+function editForm({ title, fields, value, onSave, onDelete, intro = '', after = '', files = null, saveLabel = 'Save', validate, done }) {
   const body = `<form class="ui-form" novalidate>
     ${intro}
     ${formHTML(fields, value)}
@@ -824,19 +847,33 @@ function editForm({ title, fields, value, onSave, onDelete, intro = '', after = 
         const p = root.querySelector('.ui-error'); p.textContent = `Only the last ${max} digits. A longer number is cleared, not kept.`; p.hidden = false;
       }
     }));
+    // Moving a journey's day moves its arrival with it, so it keeps its length.
+    const dep = root.querySelector('[name="depDate"]'), arr = root.querySelector('[name="arrDate"]');
+    if (dep && arr) {
+      let was = dep.value;
+      dep.addEventListener('change', () => {
+        if (dep.value && was && arr.value) arr.value = addDays(arr.value, diffDays(was, dep.value));
+        else if (dep.value && !arr.value) arr.value = dep.value;
+        was = dep.value;
+      });
+    }
     root.querySelectorAll('input[inputmode="decimal"]').forEach(inp => inp.addEventListener('blur', () => {
       const n = parseNum(inp.value); if (n != null && fields.find(f => f.k === inp.name)?.type === 'money') inp.value = fmtN(n);
     }));
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const v = readForm(root, fields);
-      const err = validate?.(v);
-      if (err) { const p = root.querySelector('.ui-error'); p.textContent = err; p.hidden = false; return; }
-      await onSave(v); await save(); closeSheet(); render();
+      const typed = fields.filter(f => f.k && (!f.type || f.type === 'textarea')).map(f => v[f.k]);
+      const err = validate?.(v) || (typed.some(looksLikeCard) ? 'That looks like a card number. Keep card numbers out of this app.' : '');
+      if (err) { const p = root.querySelector('.ui-error'); p.textContent = err; p.hidden = false; p.scrollIntoView({ block: 'center' }); return; }
+      await onSave(v); await save(); render();
+      if (done) done(); else closeSheet();
     });
     const del = root.querySelector('[data-del]');
     if (del) del.addEventListener('click', async () => {
-      if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = 'Tap again to delete'; return; }
+      const n = files?.files?.length || 0;
+      if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = n ? `Tap again to delete it and its ${n === 1 ? 'file' : n + ' files'}` : 'Tap again to delete'; return; }
+      for (const f of files?.files || []) await store.deleteFile(f.id);
       await onDelete(); await save(); closeSheet(); render(); toast('Deleted.');
     });
     if (files) bindFiles(root, files);
@@ -855,7 +892,7 @@ function filesHTML(rec) {
 function bindFiles(root, rec) {
   const addBtn = root.querySelector('[data-add-file]');
   if (addBtn) addBtn.onclick = () => {
-    const inp = $('#fileIn'); inp.accept = 'application/pdf,.pdf,image/*';
+    const inp = $('#fileIn'); inp.accept = 'application/pdf,.pdf,image/*'; inp.multiple = false;
     inp.onchange = async () => {
       const f = inp.files[0]; inp.value = ''; if (!f) return;
       if (rec.files.length >= MAX_FILES) { toast(`Up to ${MAX_FILES} files a booking.`); return; }
@@ -863,17 +900,13 @@ function bindFiles(root, rec) {
       if (f.size > 15 * 1024 * 1024) { toast('That file is over 15 MB.'); return; }
       const fid = uid('f');
       try { await store.putFile(fid, f); } catch { toast('This browser will not store files here. Try the installed app or another browser.'); return; }
-      rec.files.push({ id: fid, name: f.name, type: f.type, size: f.size }); await save();
+      rec.files.push({ id: fid, name: f.name, type: f.type, size: f.size, added: new Date().toISOString() }); await save();
       root.querySelector('.tr-files').outerHTML = filesHTML(rec); bindFiles(root, rec);
       toast('Attached. It opens without a connection.');
     };
     inp.click();
   };
-  root.querySelectorAll('[data-open-file]').forEach(b => b.onclick = async () => {
-    const blob = await store.getFile(b.dataset.openFile).catch(() => null);
-    if (!blob) { toast('That file is no longer on this device.'); return; }
-    const url = URL.createObjectURL(blob); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  });
+  root.querySelectorAll('[data-open-file]').forEach(b => b.onclick = () => Bookings.view(rec.files.find(f => f.id === b.dataset.openFile)));
   root.querySelectorAll('[data-rm-file]').forEach(b => b.onclick = async () => {
     const fid = b.dataset.rmFile; await store.deleteFile(fid);
     rec.files = rec.files.filter(f => f.id !== fid); await save();
@@ -886,8 +919,8 @@ const statusField = { k: 'status', label: 'Booking status', type: 'chips', optio
 const verifyField = { k: 'verify', label: 'How sure is this?', type: 'select', options: opts(VERIFY) };
 const tzField = (k, label) => ({ k, label, type: 'select', options: TZ_OPTIONS, half: true });
 
-function editLeg(id) {
-  const isNew = !id, l = isNew ? { id: uid('l'), mode: 'car', from: '', to: '', depDate: selDay || S.trip.start, depTime: '', depTz: CAI, arrDate: selDay || S.trip.start, arrTime: '', arrTz: CAI, operator: '', number: '', ref: '', seat: '', baggage: '', terminalFrom: '', terminalTo: '', price: null, cancellation: '', status: 'research', verify: 'unverified', url: '', note: '', files: [] } : S.legs.find(x => x.id === id);
+function editLeg(id, { preset = {}, done } = {}) {
+  const isNew = !id, l = isNew ? { id: uid('l'), mode: 'car', from: '', to: '', depDate: selDay || S.trip.start, depTime: '', depTz: CAI, arrDate: selDay || S.trip.start, arrTime: '', arrTz: CAI, operator: '', number: '', ref: '', seat: '', baggage: '', terminalFrom: '', terminalTo: '', price: null, cancellation: '', status: 'research', verify: 'unverified', url: '', note: '', files: [], ...preset } : S.legs.find(x => x.id === id);
   const t = legTimes(l);
   editForm({
     title: isNew ? 'New journey' : `${l.from} → ${l.to}`,
@@ -913,19 +946,26 @@ function editLeg(id) {
       { k: 'note', label: 'Notes', type: 'textarea' },
     ],
     after: !isNew && l.url ? `<p>${ext(l.url, `Open the booking page ${ico('link', 14)}`, 'ui-btn ui-btn--outline ui-btn--sm')}</p>` : '',
-    validate: v => (v.from && v.to ? '' : 'Add where it leaves from and where it goes.'),
+    validate: v => {
+      if (!(v.from && v.to)) return 'Add where it leaves from and where it goes.';
+      const dep = toUTC(v.depDate, v.depTime, v.depTz), arr = toUTC(v.arrDate, v.arrTime, v.arrTz);
+      if ((v.arrDate && v.depDate && v.arrDate < v.depDate) || (dep != null && arr != null && arr < dep)) return 'It cannot arrive before it leaves.';
+      return '';
+    },
     onSave: v => { Object.assign(l, v); if (isNew) S.legs.push(l); },
     onDelete: isNew ? null : () => { S.legs = S.legs.filter(x => x !== l); },
+    done: done && (() => done('leg:' + l.id)),
   });
 }
 
-function editStay(id) {
-  const isNew = !id, s = isNew ? { id: uid('s'), city: '', name: '', area: '', checkIn: selDay || S.trip.start, nights: 1, room: '', breakfast: '', cancellation: '', price: null, ref: '', phone: '', url: '', candidates: '', status: 'research', verify: 'unverified', note: '', files: [] } : S.stays.find(x => x.id === id);
+function editStay(id, { preset = {}, done } = {}) {
+  const isNew = !id, s = isNew ? { id: uid('s'), city: '', name: '', area: '', checkIn: selDay || S.trip.start, nights: 1, checkInTime: '', checkOutTime: '', room: '', breakfast: '', cancellation: '', price: null, ref: '', phone: '', url: '', candidates: '', status: 'research', verify: 'unverified', note: '', files: [], ...preset } : S.stays.find(x => x.id === id);
   editForm({
     title: isNew ? 'New stay' : (s.name || s.city), value: s, files: isNew ? null : s,
     fields: [
       { k: 'city', label: 'City', half: true }, { k: 'name', label: 'Hotel', half: true },
       { k: 'checkIn', label: 'Check in', type: 'date', half: true }, { k: 'nights', label: 'Nights', type: 'number', half: true },
+      { k: 'checkInTime', label: 'Check-in from', type: 'time', half: true }, { k: 'checkOutTime', label: 'Check out by', type: 'time', half: true },
       { k: 'area', label: 'Area or address' },
       { k: 'room', label: 'Room type', half: true }, { k: 'breakfast', label: 'Breakfast', type: 'select', options: [['', 'Not known'], ['yes', 'Included'], ['no', 'Not included']], half: true },
       { k: 'price', label: 'Total with taxes, ₹', type: 'money', half: true }, { k: 'ref', label: 'Booking reference', half: true },
@@ -938,17 +978,19 @@ function editStay(id) {
     validate: v => (v.city ? (v.nights >= 1 ? '' : 'At least one night.') : 'Add the city.'),
     onSave: v => { Object.assign(s, v); if (isNew) S.stays.push(s); S.stays.sort((a, b) => a.checkIn.localeCompare(b.checkIn)); },
     onDelete: isNew ? null : () => { S.stays = S.stays.filter(x => x !== s); },
+    done: done && (() => done('stay:' + s.id)),
   });
 }
 
-function editActivity(id) {
-  const isNew = !id, a = isNew ? { id: uid('a'), name: '', place: '', date: selDay || S.trip.start, time: '', ref: '', price: null, cur: 'EGP', per: 'person', placeholder: false, planned: true, optional: false, cut: null, need: '', status: 'research', verify: 'unverified', url: '', checked: '', note: '', files: [] } : S.activities.find(x => x.id === id);
+function editActivity(id, { preset = {}, done } = {}) {
+  const isNew = !id, a = isNew ? { id: uid('a'), name: '', place: '', date: selDay || S.trip.start, time: '', operator: '', phone: '', ref: '', price: null, cur: 'EGP', per: 'person', placeholder: false, planned: true, optional: false, cut: null, need: '', status: 'research', verify: 'unverified', url: '', checked: '', note: '', files: [], ...preset } : S.activities.find(x => x.id === id);
   editForm({
     title: isNew ? 'New ticket or activity' : a.name, value: { ...a, per: a.per || 'person' }, files: isNew ? null : a,
     fields: [
       { k: 'name', label: 'Name' },
       { k: 'place', label: 'Place, for the map', half: true }, { k: 'date', label: 'Day', type: 'date', half: true },
       { k: 'time', label: 'Time, local', type: 'time', half: true }, { k: 'ref', label: 'Booking reference', half: true },
+      { k: 'operator', label: 'Operator or guide', half: true }, { k: 'phone', label: 'Their phone', type: 'tel', half: true },
       { k: 'price', label: 'Price', type: 'number', half: true }, { k: 'cur', label: 'Currency', type: 'select', options: [['EGP', 'EGP'], ['USD', 'US$'], ['INR', '₹']], half: true },
       { k: 'per', label: 'Price is', type: 'select', options: [['person', 'Per person'], ['group', 'For both']], half: true },
       { k: 'cut', label: 'Cut order if over budget', type: 'number', half: true, hint: 'Blank: never cut' },
@@ -964,6 +1006,7 @@ function editActivity(id) {
     validate: v => (v.name ? '' : 'Give it a name.'),
     onSave: v => { Object.assign(a, v); if (isNew) S.activities.push(a); },
     onDelete: isNew ? null : () => { S.activities = S.activities.filter(x => x !== a); },
+    done: done && (() => done('act:' + a.id)),
   });
 }
 
@@ -1245,6 +1288,7 @@ function printHTML() {
 /* ═══ ACTIONS ═════════════════════════════════════════════════════════════ */
 const ACTIONS = {
   tab: el => go(el.dataset.tab),
+  bookings: el => go('bookings', el.dataset.date),
   menu: () => menuSheet(),
   close: () => closeSheet(),
   jump: el => { const id = el.dataset.id; if (tab !== 'before') go('before'); closeSheet(); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })); },
@@ -1281,7 +1325,7 @@ const ACTIONS = {
     toast(`Backup saved${b.count ? `, with ${b.count} file${b.count > 1 ? 's' : ''}` : ''}.${b.missing ? ` ${b.missing} could not be read.` : ''}`);
   },
   restore: () => {
-    const inp = $('#fileIn'); inp.accept = 'application/json,.json';
+    const inp = $('#fileIn'); inp.accept = 'application/json,.json'; inp.multiple = false;
     inp.onchange = async () => {
       const f = inp.files[0]; inp.value = ''; if (!f) return;
       try {
@@ -1307,19 +1351,21 @@ document.addEventListener('click', e => {
 });
 
 /* ═══ SHELL ═══════════════════════════════════════════════════════════════ */
-function go(t) {
+const TABS = { before: 'Before the trip', bookings: 'Bookings', during: 'During the trip' };
+// To a screen; Bookings can open on a day.
+function go(t, day) {
   tab = t;
-  history.replaceState(null, '', t === 'during' ? '#during' : '#before');
+  history.replaceState(null, '', '#' + t);
   render(); scrollTo(0, 0);
+  if (t === 'bookings' && day) requestAnimationFrame(() => Bookings.goDay(day));
 }
 function render() {
-  $('#page-before').hidden = tab !== 'before';
-  $('#page-during').hidden = tab !== 'during';
-  if (tab === 'before') $('#page-before').innerHTML = renderBefore();
-  else $('#page-during').innerHTML = renderDuring();
+  for (const t of Object.keys(TABS)) $('#page-' + t).hidden = tab !== t;
+  $('#page-' + tab).innerHTML = tab === 'before' ? renderBefore() : tab === 'during' ? renderDuring() : Bookings.html();
   document.querySelectorAll('[data-act="tab"]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
-  $('#topSub').textContent = tab === 'before' ? 'Before the trip' : 'During the trip';
+  $('#topSub').textContent = TABS[tab];
   if (tab === 'before') watchSections();
+  if (tab === 'bookings') Bookings.mount();
 }
 let observer;
 function watchSections() {
@@ -1336,10 +1382,10 @@ function watchSections() {
 }
 setInterval(() => document.querySelectorAll('[data-clock]').forEach(c => { c.innerHTML = clocks(c.dataset.clock); }), 30000);
 
-/* Bookings writes to the same trip. Coming back to this page, from another tab
-   or from the back button's page cache, reads it again so nothing is lost. */
+/* The trip can change in another tab or window. Coming back to this page, or
+   to it from the back button's page cache, reads it again so nothing is lost. */
 async function reload() {
-  if (!S || sheet.classList.contains('is-on')) return;
+  if (!S || sheet.classList.contains('is-on') || Bookings.viewing()) return;
   const doc = await store.read();
   if (doc && JSON.stringify(doc) !== JSON.stringify(S)) { S = normalise(doc); render(); }
 }
@@ -1376,14 +1422,31 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-(async () => {
+// After every script on the page has run: bookings.js comes after this one.
+document.addEventListener('DOMContentLoaded', async () => {
   const doc = await store.read();
   S = normalise(doc);
-  // Live rates the studio's converter fetched since Trips last ran.
-  if (adoptLive(await Converter.readLive()) || !doc) await save();
+  // Live rates the studio's converter fetched since Trips last ran, and
+  // anything normalise() added to an older trip, are saved straight away.
+  const live = adoptLive(await Converter.readLive());
+  if (live || !doc || JSON.stringify(doc) !== JSON.stringify(S)) await save();
   markLastApp('trips');
-  const h = location.hash.slice(1);
-  tab = h === 'during' || h === 'before' ? h : (phase() === 'during' ? 'during' : 'before');
-  render();
+  route();
   try { await navigator.storage?.persist?.(); } catch {}
-})();
+});
+
+// The screen the address names (#before, #bookings, #bookings/2027-02-04,
+// #during), else the one for where the trip is.
+function route() {
+  const [h, day] = location.hash.slice(1).split('/');
+  tab = Object.hasOwn(TABS, h) ? h : (phase() === 'during' ? 'during' : 'before');
+  render();
+  if (tab === 'bookings') {
+    const want = /^\d{4}-\d\d-\d\d$/.test(day || '') ? day : tripToday();
+    if (want) requestAnimationFrame(() => Bookings.goDay(want));
+  }
+}
+// A link that changes only the hash does not reload the page.
+addEventListener('hashchange', () => {
+  if (S && Object.hasOwn(TABS, location.hash.slice(1).split('/')[0])) { scrollTo(0, 0); route(); }
+});
