@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Studio">
 <link rel="stylesheet" href="/shared/clear-ui.css">
+<link rel="stylesheet" href="/shared/converter.css">
 <link rel="stylesheet" href="/trips/trips.css">
 </head>
 <body class="ui-has-tabbar">
@@ -31,6 +32,10 @@
     <button data-act="tab" data-tab="during">During the trip</button>
   </div>
   <button class="ui-btn ui-btn--sm tr-top__log" data-act="exp-add">Log spending</button>
+  <button class="ui-square" data-act="convert" aria-label="Converter">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5"/></svg>
+  </button>
   <button class="ui-square" data-act="menu" aria-label="Export and data">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>
@@ -77,6 +82,7 @@
 <div id="print" class="tr-print" aria-hidden="true"></div>
 
 <script src="/shared/store.js"></script>
+<script src="/shared/converter.js"></script>
 <script src="/trips/seed.js"></script>
 <script src="/trips/app.js"></script>
 </body>

@@ -27,6 +27,17 @@ async function tripsTile() {
 }
 const fmtDay = iso => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso + 'T00:00Z'));
 
+async function convTile() {
+  const [live, trip] = await Promise.all([Converter.readLive(), LocalDoc('trips').read().catch(() => null)]);
+  const saved = trip?.rates?.egp || Converter.SHIPPED.EGP;
+  const useLive = live?.inrPer?.EGP && live.fetchedAt >= Converter.stamp(saved);
+  const rate = useLive ? live.inrPer.EGP : +saved.inr;
+  const on = iso => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso.length === 10 ? iso + 'T12:00Z' : iso));
+  document.getElementById('convFigure').textContent = '₹' + rate.toFixed(2);
+  document.getElementById('convLabel').textContent = `for 1 Egyptian pound · ${useLive ? `live, ${on(live.fetchedAt)}`
+    : saved.editedAt ? `your rate, ${on(saved.editedAt)}` : `saved, ${on(saved.checked)}`}`;
+}
+
 async function finTile() {
   const doc = await LocalDoc('fintracktor').read();
   if (!doc || !Array.isArray(doc.expenses)) return;
@@ -50,7 +61,8 @@ document.getElementById('launch').addEventListener('click', e => {
   const b = e.target.closest('[data-launch]'); if (!b) return;
   pref.set('launch', b.dataset.launch); paintLaunch();
   const say = { catalog: 'The app will open on this page.', last: 'The app will open where you left off.',
-    trips: 'The app will open on Trips.', fintracktor: 'The app will open on Fintracktor.' }[b.dataset.launch];
+    trips: 'The app will open on Trips.', fintracktor: 'The app will open on Fintracktor.',
+    convert: 'The app will open on the converter.' }[b.dataset.launch];
   toast(say);
 });
 
@@ -111,3 +123,4 @@ paintLaunch();
 migrateLaunch();
 tripsTile().catch(() => {});
 finTile().catch(() => {});
+convTile().catch(() => {});

@@ -3,19 +3,21 @@
 A personal studio of small progressive web apps, installed once as a single
 home-screen app. Opening it shows a catalogue; picking an app loads that app.
 Everything runs in the browser: no account, no server, no analytics, and no
-request ever carries your data anywhere.
+request ever carries your data anywhere. The one thing fetched from outside is
+exchange rates, by the Converter.
 
 | App | Path | What it is for |
 | --- | --- | --- |
 | Trips | `/trips/` | The Egypt anniversary trip: everything to sort before you go, then each day's plan while you are there |
 | Fintracktor | `/fintracktor/` | Savings and investments against a target and a date, and a spending log with a monthly cap |
+| Converter | `/convert/` | Rupees, Egyptian pounds, dollars, Kuwaiti dinars and euros, with a calculator. Also opens inside Trips |
 
 ## Where the app opens
 
 The installed app always starts at `/`, whether from its icon or a `webapp://`
 link, because neither can say anything more. So where it lands is a setting on
-the catalogue, **Start on**: the catalogue, the last app used, Trips or
-Fintracktor. A short script in the page's head forwards before anything paints.
+the catalogue, **Start on**: the catalogue, the last app used, Trips,
+Fintracktor or the Converter. A short script in the page's head forwards before anything paints.
 Each app's back arrow goes to `/?catalog`, which always shows the catalogue.
 
 Fintracktor's old quick-add URLs still work at the root: `/?spend=…` and
@@ -44,8 +46,9 @@ time first, days in Egypt show Cairo time first.
 
 The plan starts from the brief: flying out of Delhi at 03:00 on 3 Feb, landing
 in Cairo at 09:55, and leaving Cairo at 11:25 on 10 Feb. Every researched fact
-carries its source, the date it was checked and how sure it is; nothing is
-fetched live, and anything nobody has confirmed says *Needs verification*.
+carries its source, the date it was checked and how sure it is; no prices or
+schedules are fetched live, and anything nobody has confirmed says *Needs
+verification*. Exchange rates are the exception: see the Converter.
 
 What it will not keep: a card's full number, CVV, PIN or OTP (only a name and the
 last four digits; a longer number is cleared, and one typed into a note is
@@ -55,6 +58,36 @@ a journey or a stay are kept in IndexedDB on the device and open offline.
 Exports: **Markdown** (the whole plan as text), **Print or save as PDF**
 (day by day, journeys, stays, budget and contacts), and a **JSON backup** that
 **Restore** accepts. Attached files are not in the backup.
+
+## Converter
+
+A calculator that converts as you type. Pick the currency you are typing in, then
+type an amount or a sum (`1250 + 300`, `80 × 3`): the screen shows it in rupees
+first, then in the others. A computer keyboard works too.
+
+**Rates.** Mid-market, in rupees per unit. When it opens online it asks, in turn,
+[ExchangeRate-API's open endpoint](https://www.exchangerate-api.com/docs/free),
+then the free Currency API on jsDelivr and on Cloudflare. All three are free and
+need no key, and the request carries nothing of yours: no cookies, no referrer,
+nothing you typed. A figure outside a plausible range is refused, not shown. The
+answer is kept on the device (database `rates`), so the converter works offline
+with the last rates it got. It refreshes when it opens if its rates are more than
+six hours old, or when you tap **Refresh**.
+
+What is on screen always says what it is: **Live**, with when the rates were
+published and fetched and the credit the service asks for; **Saved rates from**
+a date, **not live**, when no service answered; or **Your own rate** when you
+typed one into Trips.
+
+**In Trips** it opens as a sheet from the top bar, from **Money**, and from the
+day's spending on **During**. Live rates become the trip's rates (the rupee
+figures everywhere follow), unless you typed a rate in by hand after them: that
+one is kept until you tap **Refresh**. If a card has a foreign-currency markup,
+the converter shows what the amount costs on that card. **Log as spending**
+carries the amount into a new spending entry.
+
+Rates fetched by the studio's Converter are picked up by Trips when it next opens,
+and the other way round, because both read the same `rates` store.
 
 ## Fintracktor
 
@@ -187,7 +220,8 @@ exporting a JSON backup from one and restoring it in the other.
 
 ## Where the data lives
 
-In IndexedDB on the device, one database per app (`fintracktor`, `trips`), with
+In IndexedDB on the device, one database per app (`fintracktor`, `trips`, and
+`rates` for the Converter's last live rates), with
 `localStorage` as a fallback for private windows. Fintracktor kept its database
 name when it moved to `/fintracktor/`, and the origin is the same, so existing
 data carried over.
@@ -212,7 +246,7 @@ whole site.
 
 ```sh
 npm run dev     # serve public/ at http://localhost:8080
-npm test        # all four suites below, in Chromium
+npm test        # all five suites below, in Chromium
 npm run icons   # re-render the PNG icons (add studio or fintracktor for one set)
 ```
 
@@ -222,6 +256,7 @@ npm run icons   # re-render the PNG icons (add studio or fintracktor for one set
 | `tools/expenses-test.mjs` | expenses, categories, the cap, and the quick-add URL |
 | `tools/sw-freshness-test.mjs` | that a deploy actually reaches an installed app, and every page opens offline |
 | `tools/trips-test.mjs` | the catalogue and where launches land, Trips before and during, the card guard, exports, backup and restore |
+| `tools/convert-test.mjs` | the arithmetic, live rates from each source in turn, saved rates when none answers, the studio tool, and the sheet in Trips; the rate services are mocked |
 
 `tools/serve.mjs` holds the static server, the frozen clock and the reporter they
 share.
@@ -259,9 +294,11 @@ shape of what is cached.
 public/             the entire deployed site
   index.html        the catalogue, and where a launch is forwarded
   studio.js/.css    the catalogue's tiles and the Start on setting
-  shared/           clear-ui.css (design language), store.js (on-device storage)
+  shared/           clear-ui.css (design language), store.js (on-device storage),
+                    converter.js/.css (the converter, used by /convert/ and Trips)
   fintracktor/      index.html, app.js, styles.css
   trips/            index.html, seed.js (the plan and research), app.js, trips.css
+  convert/          index.html, convert.js, convert.css: the Converter as a tool
   sw.js             offline cache and update prompt, for every app
   manifest.webmanifest
   icons/            generated — see tools/make-icons.mjs

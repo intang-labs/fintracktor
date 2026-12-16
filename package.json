@@ -2,11 +2,11 @@
   "name": "fintracktor",
   "version": "1.0.0",
   "private": true,
-  "description": "A personal studio of small apps that keep their data on your own device: Fintracktor and Trips.",
+  "description": "A personal studio of small apps that keep their data on your own device: Trips, Fintracktor and a money converter.",
   "scripts": {
     "dev": "npx --yes http-server public -p 8080 -c-1",
     "icons": "node tools/make-icons.mjs",
-    "test": "node tools/smoke-test.mjs && node tools/expenses-test.mjs && node tools/sw-freshness-test.mjs && node tools/trips-test.mjs"
+    "test": "node tools/smoke-test.mjs && node tools/expenses-test.mjs && node tools/sw-freshness-test.mjs && node tools/trips-test.mjs && node tools/convert-test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.56.1"

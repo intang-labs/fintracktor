@@ -44,10 +44,14 @@ check('and styles came from the cache', await page.evaluate(
 // The other pages are cached on install, so they open offline without a visit.
 await page.goto(`${base}/?catalog`, { waitUntil: 'load' });
 await page.waitForTimeout(400);
-check('the studio opens offline', await page.locator('.st-app').count(), 2);
+check('the studio opens offline', await page.locator('.st-app').count(), 3);
 await page.goto(`${base}/trips/#during`, { waitUntil: 'load' });
 await page.waitForTimeout(600);
 check('Trips opens offline', await page.locator('.tr-dayhead').count(), 1);
+await page.goto(`${base}/convert/`, { waitUntil: 'load' });
+await page.waitForTimeout(500);
+check('the converter opens offline', await page.locator('.cv-keys .cv-key').count(), 18);
+check('and says its rates are saved, not live', await page.locator('.cv-status').getAttribute('data-state'), 'saved');
 await ctx.setOffline(false);
 
 await browser.close();

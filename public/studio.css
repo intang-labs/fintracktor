@@ -9,6 +9,7 @@
 
 .st-grid { display: grid; gap: 16px; }
 @media (min-width: 720px) { .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1080px) { .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .st-app { display: flex; flex-direction: column; background: #fff; border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 8px; transition: transform .2s var(--ease); }
 .st-app:active { transform: scale(.985); }
@@ -23,6 +24,9 @@
 .st-app__glyph { position: absolute; top: 20px; left: 20px; opacity: .95; }
 .st-app__figure { font-size: clamp(30px, 7vw, 40px); line-height: 1.05; letter-spacing: -0.02em; }
 .st-app__label { font-size: 15px; line-height: 1.35; color: rgba(255,255,255,.88); }
+/* A tool's tile is sand with ink, so it reads as part of the studio, not an app. */
+.st-app__media--light { color: #1C1A17; }
+.st-app__media--light .st-app__label { color: rgba(28,26,23,.72); }
 
 .st-app__body { display: flex; flex-direction: column; gap: 6px; padding: 16px 12px 12px; }
 .st-app__name { font-size: 22px; line-height: 1.2; }

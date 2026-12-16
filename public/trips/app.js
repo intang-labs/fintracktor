@@ -1,5 +1,6 @@
 /* Trips: the Egypt plan, before and during. Everything lives on this device
-   (IndexedDB, with localStorage as a fallback); nothing is fetched or sent.
+   (IndexedDB, with localStorage as a fallback) and nothing is sent anywhere.
+   The one thing fetched is exchange rates, by the converter, when you open it.
 
    Two screens:
      Before the trip – what to book, where, what it costs, what is unresolved.
@@ -111,6 +112,7 @@ const P = {
   shield: '<path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6z"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>',
+  swap: '<path d="M4 8.5h15l-3.5-3.5M20 15.5H5l3.5 3.5"/>',
 };
 const ico = (n, s = 20, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.other}</svg>`;
 
@@ -217,7 +219,7 @@ function warnings() {
   }
   if (!['booked', 'paid'].includes(S.insurance.status)) w.push({ tone: '', text: 'Travel insurance is not bought. Check it covers the balloon and water sports.', act: 'insurance' });
   const rateAge = diffDays(S.rates.egp.checked || today, today);
-  if (rateAge > 14) w.push({ tone: '', text: `The EGP rate was last checked ${rateAge} days ago.`, act: 'rate', id: 'egp' });
+  if (rateAge > 14) w.push({ tone: '', text: `The EGP rate was last checked ${rateAge} days ago. Open the converter online to get today's.`, act: 'convert' });
   return w;
 }
 
@@ -434,6 +436,10 @@ function secDocs() {
   </section>`;
 }
 
+// Where a rate came from, in a few words: live, typed in, or researched.
+const rateNote = r => r.fetchedAt && !r.editedAt ? `Live, ${dateOnly(r.checked)}`
+  : r.editedAt ? `Set by you, ${dateOnly(r.checked)}` : `Checked ${r.checked ? dateOnly(r.checked) : 'never'}`;
+
 function secMoney() {
   const plan = cashPlanTotal(), r = S.rates, hand = cashOnHand();
   const days = S.days.filter(d => d.tz === CAI).length;
@@ -446,9 +452,10 @@ function secMoney() {
   return `<section class="ui-section" id="s-money">
     ${head('Money', 'Cards, cash and rates', 'Pay big things by card and carry cash for the small ones. Most major sites are reported as card only, so tickets go on the card too.')}
     <div class="tr-rates">
-      <button class="ui-stat tr-rate" data-act="rate" data-id="egp"><div class="ui-stat__label">1 Egyptian pound</div><div class="ui-stat__value">₹${r.egp.inr}</div><div class="ui-stat__note">Checked ${r.egp.checked ? dateOnly(r.egp.checked) : 'never'} · edit</div></button>
-      <button class="ui-stat tr-rate" data-act="rate" data-id="usd"><div class="ui-stat__label">1 US dollar</div><div class="ui-stat__value">₹${r.usd.inr}</div><div class="ui-stat__note">Checked ${r.usd.checked ? dateOnly(r.usd.checked) : 'never'} · edit</div></button>
+      <button class="ui-stat tr-rate" data-act="rate" data-id="egp"><div class="ui-stat__label">1 Egyptian pound</div><div class="ui-stat__value">₹${r.egp.inr}</div><div class="ui-stat__note">${rateNote(r.egp)} · edit</div></button>
+      <button class="ui-stat tr-rate" data-act="rate" data-id="usd"><div class="ui-stat__label">1 US dollar</div><div class="ui-stat__value">₹${r.usd.inr}</div><div class="ui-stat__note">${rateNote(r.usd)} · edit</div></button>
     </div>
+    <div class="tr-row-actions"><button class="ui-btn ui-btn--outline ui-btn--sm" data-act="convert">${ico('swap', 16)} Open the converter</button></div>
 
     <h3 class="tr-sub">Cards you will carry</h3>
     <p class="ui-meta tr-sub-lead">Only a name and the last four digits. Never the full number, the CVV, a PIN or an OTP.</p>
@@ -616,7 +623,7 @@ function secData() {
       ${row({ act: 'restore', icon: 'up', title: 'Restore a backup', meta: 'Replaces what is here now' })}
       ${row({ act: 'reset', icon: 'alert', title: 'Start again from the brief', meta: 'Erases your edits on this device' })}
     </div>
-    <p class="tr-privacy ui-meta">${ico('shield', 15)} Saved on this device only. Nothing here is sent anywhere, and no live prices are fetched: everything researched carries its source and the date it was checked.</p>
+    <p class="tr-privacy ui-meta">${ico('shield', 15)} Saved on this device only, and nothing here is sent anywhere. The one thing fetched is exchange rates, when you open the converter online; the request carries nothing of yours. No live prices are fetched: everything researched carries its source and the date it was checked.</p>
   </section>`;
 }
 
@@ -711,7 +718,8 @@ function renderDuring() {
         ${stat(egp(hand.egp), 'cash in hand', hand.usd ? `and ${usd(hand.usd)}` : '')}
       </div>
       ${spent.length ? `<div class="ui-rows tr-gapless">${spent.map(x => row({ act: 'exp', id: x.id, title: `${esc(x.cat)}${x.note ? ': ' + esc(x.note) : ''}`, meta: `${x.pay === 'cash' ? 'Cash' : 'Card'}${x.cur !== 'INR' ? ' · ' + inr(toInr(x.amount, x.cur)) : ''}`, end: `<span class="ui-row__value">${money(x.amount, x.cur)}</span>` })).join('')}</div>` : ''}
-      ${addBtn('exp-add', 'Log spending', `data-day="${d.date}"`)}
+      <div class="tr-row-actions">${addBtn('exp-add', 'Log spending', `data-day="${d.date}"`)}
+        <button class="ui-btn ui-btn--outline ui-btn--sm" data-act="convert">${ico('swap', 16)} Convert</button></div>
 
       <h2 class="tr-sub">If something goes wrong</h2>
       <div class="ui-rows">
@@ -1032,13 +1040,16 @@ function editCard(id) {
 function editRate(cur) {
   const r = S.rates[cur];
   editForm({ title: cur === 'egp' ? 'Egyptian pound rate' : 'US dollar rate', value: r,
-    intro: '<p class="ui-panel ui-meta">Mid-market rates. What a bank, an ATM or an exchange actually gives you is worse, so treat every rupee figure here as approximate.</p>',
+    intro: '<p class="ui-panel ui-meta">Mid-market rates. What a bank, an ATM or an exchange actually gives you is worse, so treat every rupee figure here as approximate. A rate you type here is kept until you tap Refresh in the converter.</p>',
     fields: [
       { k: 'inr', label: `₹ for 1 ${cur === 'egp' ? 'EGP' : 'US$'}`, type: 'number', half: true }, { k: 'checked', label: 'Checked on', type: 'date', half: true },
       { k: 'source', label: 'Source' }, { k: 'url', label: 'Link', type: 'url' }],
     after: r.url ? `<p>${ext(r.url, `Open the source ${ico('link', 14)}`, 'ui-btn ui-btn--outline ui-btn--sm')}</p>` : '',
     validate: v => (v.inr > 0 ? '' : 'Enter the rate.'),
-    onSave: v => { if (v.inr !== r.inr && v.checked === r.checked) v.checked = todayIST(); Object.assign(r, v); },
+    onSave: v => {
+      if (v.inr !== r.inr) { if (v.checked === r.checked) v.checked = todayIST(); v.editedAt = new Date().toISOString(); v.fetchedAt = null; }
+      Object.assign(r, v);
+    },
   });
 }
 function editCashPlan() {
@@ -1121,11 +1132,11 @@ function editDay(date) {
     { k: 'riskNote', label: 'Why', type: 'textarea' }, { k: 'note', label: 'Plan B and trade-offs', type: 'textarea' }],
     onSave: v => Object.assign(d, v) });
 }
-function editExpense(id, day) {
+function editExpense(id, day, preset = {}) {
   const isNew = !id;
   const dflt = day || (tab === 'during' ? selDay : null) || tripToday() || todayIST();
   const inEgypt = S.days.find(x => x.date === dflt)?.tz === CAI;
-  const x = isNew ? { id: uid('x'), date: dflt, amount: null, cur: inEgypt ? 'EGP' : 'INR', pay: inEgypt ? 'cash' : 'card', cat: 'Food', note: '' } : S.expenses.find(e => e.id === id);
+  const x = isNew ? { id: uid('x'), date: dflt, amount: null, cur: inEgypt ? 'EGP' : 'INR', pay: inEgypt ? 'cash' : 'card', cat: 'Food', note: '', ...preset } : S.expenses.find(e => e.id === id);
   editForm({ title: isNew ? 'Log spending' : 'Spending', value: x, saveLabel: isNew ? 'Save' : 'Save changes', fields: [
     { k: 'amount', label: 'Amount', type: 'money', half: true }, { k: 'cur', label: 'Currency', type: 'select', options: [['EGP', 'EGP'], ['INR', '₹'], ['USD', 'US$']], half: true },
     { k: 'pay', label: 'Paid with', type: 'chips', options: [['cash', 'Cash'], ['card', 'Card']] },
@@ -1135,6 +1146,37 @@ function editExpense(id, day) {
     onSave: v => { Object.assign(x, v); if (isNew) S.expenses.push(x); if (isNew) setTimeout(() => toast(`Saved: ${money(x.amount, x.cur)}${x.cur !== 'INR' ? ' (' + inr(toInr(x.amount, x.cur)) + ')' : ''}.`), 300); },
     onDelete: isNew ? null : () => { S.expenses = S.expenses.filter(e => e !== x); } });
 }
+/* ═══ CONVERTER ═══════════════════════════════════════════════════════════
+   The shared studio converter in a sheet. Its live rates become the trip's
+   rates, unless you typed one in after them; "Log" carries the figure into a
+   new spending entry. */
+let conv = null;
+function openConverter() {
+  openSheet('Converter', '<div id="cvHost"></div>', body => {
+    conv = Converter.mount(body.querySelector('#cvHost'), {
+      compact: true,
+      saved: () => ({ EGP: S.rates.egp, USD: S.rates.usd }),
+      markups: S.cards.filter(c => c.markup > 0).map(c => ({ name: `${c.name || 'Card'}${c.last4 ? ' ··' + c.last4 : ''}`, pct: +c.markup })),
+      onLive: async live => { if (adoptLive(live)) { await save(); render(); } },
+      onLog: (amount, cur) => { closeSheet(); editExpense(null, null, { amount, cur, pay: cur === 'INR' ? 'card' : 'cash' }); },
+    });
+  });
+  sheetClose = () => { conv?.destroy(); conv = null; };
+}
+const istDate = iso => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+function adoptLive(live) {
+  if (!live?.inrPer || !live.fetchedAt) return false;
+  let changed = false;
+  for (const [k, c, dp] of [['egp', 'EGP', 3], ['usd', 'USD', 2]]) {
+    const r = S.rates[k], v = live.inrPer[c];
+    if (!(v > 0) || live.fetchedAt <= Converter.stamp(r)) continue;
+    Object.assign(r, { inr: +v.toFixed(dp), checked: istDate(live.fetchedAt), fetchedAt: live.fetchedAt, editedAt: null,
+      source: `${live.source}, live mid-market${live.asOf ? ', published ' + dateOnly(istDate(live.asOf)) : ''}`, url: live.url });
+    changed = true;
+  }
+  return changed;
+}
+
 function menuSheet() {
   openSheet('Export and data', `<div class="ui-rows">
     ${row({ act: 'export-md', icon: 'doc', title: 'Export as Markdown' })}
@@ -1218,6 +1260,7 @@ const ACTIONS = {
   insurance: () => editInsurance(), sim: () => editSim(),
   card: el => editCard(el.dataset.id), 'card-add': () => editCard(null),
   rate: el => editRate(el.dataset.id),
+  convert: () => openConverter(),
   cashplan: () => editCashPlan(),
   cash: el => editCash(el.dataset.id), 'cash-add': () => editCash(null),
   'prep-toggle': async el => { const p = S.prep.find(x => x.id === el.dataset.id); p.done = !p.done; await save(); render(); },
@@ -1319,7 +1362,8 @@ if ('serviceWorker' in navigator) {
 (async () => {
   const doc = await store.read();
   S = normalise(doc);
-  if (!doc) await save();
+  // Live rates the studio's converter fetched since Trips last ran.
+  if (adoptLive(await Converter.readLive()) || !doc) await save();
   markLastApp('trips');
   const h = location.hash.slice(1);
   tab = h === 'during' || h === 'before' ? h : (phase() === 'during' ? 'during' : 'before');

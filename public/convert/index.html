@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Converter</title>
+<meta name="description" content="Rupees, Egyptian pounds and dollars, with a calculator. Live rates when online, saved ones when not.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/studio.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/studio-touch.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Studio">
+<link rel="stylesheet" href="/shared/clear-ui.css">
+<link rel="stylesheet" href="/shared/converter.css">
+<link rel="stylesheet" href="/convert/convert.css">
+</head>
+<body>
+
+<header class="ui-topbar cvp-top">
+  <a class="ui-square" href="/?catalog" aria-label="All apps">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+  </a>
+  <div class="cvp-top__title">
+    <span class="cvp-top__name">Converter</span>
+    <span class="cvp-top__sub">Rupees, Egyptian pounds and dollars</span>
+  </div>
+</header>
+
+<main class="cvp">
+  <div id="converter"></div>
+  <p class="cvp-foot">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6z"/></svg>
+    <span>The rates are the one thing this app fetches. The request carries nothing of yours, and what you type stays on this device. Offline, it uses the last rates it saved and says so.</span>
+  </p>
+</main>
+
+<div class="ui-toast" id="toast" role="status"><span class="msg"></span><button hidden></button></div>
+
+<script src="/shared/store.js"></script>
+<script src="/shared/converter.js"></script>
+<script src="/convert/convert.js"></script>
+</body>
+</html>

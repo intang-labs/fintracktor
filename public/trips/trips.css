@@ -57,6 +57,7 @@ html.is-locked { overflow: hidden; }
 .tr-sub-lead { margin: -4px 0 12px; max-width: 640px; }
 .tr-after { margin: 10px 0 0; max-width: 640px; }
 .tr-add { margin-top: 12px; }
+.tr-row-actions .tr-add { margin-top: 0; }
 .tr-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tr-links .ui-chip { min-height: 38px; font-size: 14.5px; }
 .tr-links svg { color: var(--muted); }
